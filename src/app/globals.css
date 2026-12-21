@@ -1593,3 +1593,46 @@ body:has(.pt-app) .ai-fab, body:has(.assistant-shell) .ai-fab { display: none; }
 
 /* Body copy: avoid one-word last lines. */
 p { text-wrap: pretty; }
+
+/* =========================================================================================
+   Preloader: "Table confirmed" (src/components/Preloader.tsx)
+   Exists only while <html> has .sd-preload (added before first paint by an inline script),
+   so there is no preloader without JavaScript. Animates transform, opacity and
+   stroke-dashoffset only. Draw-on settles at ~1.4 s; the exit (.sd-preload-out) takes 0.7 s.
+   ========================================================================================= */
+.preloader { display: none; }
+html.sd-preload .preloader {
+  position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
+  background: var(--background, #faf5ef); transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1) 0.25s;
+}
+.pl-stage { width: min(86vw, 360px); display: grid; justify-items: center; gap: 18px; }
+.pl-mark { width: 38%; height: auto; overflow: visible; }
+.pl-tray, .pl-dome-line, .pl-check { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.pl-tray { stroke: #ff4500; stroke-width: 4; opacity: 0; animation: pl-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pl-dome-line { stroke: #ff4500; stroke-width: 1.4; animation: pl-draw 0.6s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both, pl-fade-out 0.2s ease 0.95s forwards; }
+.pl-dome-fill { fill: #ff4500; opacity: 0; animation: pl-fade-in 0.25s ease 0.8s both; }
+.pl-check { stroke: var(--background, #faf5ef); stroke-width: 4; animation: pl-draw 0.35s cubic-bezier(0.22, 1, 0.36, 1) 1s both; }
+.pl-knob { fill: #ff4500; opacity: 0; transform-box: fill-box; transform-origin: center; animation: pl-drop 0.3s cubic-bezier(0.34, 1.4, 0.64, 1) 0.65s both; }
+.pl-lid { transform-box: fill-box; transform-origin: 50% 100%; }
+.pl-word {
+  margin: 0; font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em;
+  font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2rem); line-height: 1; color: #090f26;
+  opacity: 0; animation: pl-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) 1.05s both;
+}
+.pl-word span { color: #ff4500; }
+
+/* Hidden at offset 1: a round cap would otherwise show as a dot before the draw starts. */
+@keyframes pl-draw { 0% { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes pl-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pl-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pl-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes pl-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Exit: the lid lifts away like a served cloche, then the cream layer fades to reveal the page. */
+html.sd-preload-out .preloader { opacity: 0; }
+html.sd-preload-out .pl-lid { animation: pl-lift 0.38s cubic-bezier(0.4, 0, 1, 1) forwards; }
+html.sd-preload-out .pl-tray { stroke-dashoffset: 0; }
+html.sd-preload-out .pl-tray, html.sd-preload-out .pl-word { animation: pl-fade-out 0.28s ease 0.12s both; }
+@keyframes pl-lift { to { opacity: 0; transform: translateY(-14px); } }
+
+@media (prefers-reduced-motion: reduce) { html.sd-preload .preloader { display: none; } }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { AssistantFab } from "@/components/AssistantFab";
+import { Preloader, PRELOADER_SCRIPT } from "@/components/Preloader";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,7 +19,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-IN" suppressHydrationWarning>
+      <head>
+        {/* Decides before first paint whether the preloader runs (first load per session, JS on, motion allowed). */}
+        <script dangerouslySetInnerHTML={{ __html: PRELOADER_SCRIPT }} />
+      </head>
       <body>
+        <Preloader />
         <SiteHeader />
         {children}
         <SiteFooter />
