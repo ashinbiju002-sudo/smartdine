@@ -1,0 +1,210 @@
+/* SmartDine occasion table (home page). Everything is scoped under .sdh so nothing leaks into other pages.
+   An espresso card with warm light on a dining table, set on the cream page below the banner. */
+
+.sdh {
+  --sdh-page: #2e1d18;
+  --sdh-card: #3a2620;
+  --sdh-ink: #fbf3ea;
+  --sdh-grey: #c9b5a6;
+  --sdh-accent: #b4502b;
+  --sdh-accent-deep: #a84325;
+  --sdh-gold: #e9a23b;
+  --sdh-line: rgba(255, 240, 225, 0.12);
+  --sdh-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  color: var(--sdh-ink);
+  background: transparent;
+  overflow: hidden;
+  border-radius: var(--radius-banner);
+  box-shadow: var(--shadow);
+}
+.sdh ::selection { background: var(--sdh-accent); color: #fff; }
+.sdh :focus-visible { outline: 2px solid var(--sdh-gold); outline-offset: 3px; }
+
+.sdh-scene { position: relative; isolation: isolate; background: var(--sdh-page); overflow: hidden; }
+/* The scene ends on a clean edge; the search panel below overlaps it. */
+
+/* ---------- Window light ---------- */
+.sdh-light {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(148deg, transparent 8%, rgba(255, 140, 90, 0.07) 22%, rgba(255, 140, 90, 0.03) 40%, transparent 58%),
+    radial-gradient(120% 90% at 50% 40%, transparent 50%, rgba(20, 10, 6, 0.4) 100%);
+}
+
+/* ---------- Layout ---------- */
+.sdh-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+  padding-top: 40px;
+  padding-bottom: 40px;
+}
+@media (min-width: 1024px) {
+  .sdh-grid {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    align-items: center;
+    gap: 56px;
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+}
+@media (min-width: 1280px) { .sdh-grid { gap: 72px; } }
+
+/* ---------- Copy ---------- */
+.sdh-copy { container-type: inline-size; min-width: 0; }
+/* Sized from the column, so the longest line ("for four or more,") always fits on one line */
+.sdh-display {
+  margin: 0;
+  color: var(--sdh-ink);
+  font-family: var(--font-display);
+  /* Section heading now (the banner owns the page heading); sized from the column so lines never wrap */
+  font-size: clamp(1.75rem, 8.4cqi, 2.75rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+  white-space: nowrap;
+}
+.sdh-mask { display: block; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.sdh-line { display: block; }
+.sdh-line.is-accent { color: #f0a07e; }
+.sdh-roll { display: inline-block; white-space: nowrap; }
+.sdh-char { display: inline-block; }
+.sdh-letter { display: inline-block; }
+.sdh-sub { margin: 24px 0 0; max-width: 32rem; color: var(--sdh-grey); font-size: clamp(1rem, 0.96rem + 0.2vw, 1.1rem); line-height: 1.6; text-wrap: pretty; }
+.sdh-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+
+.sdh-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; padding: 0 22px; border-radius: 12px; overflow: hidden;
+  font: inherit; font-size: var(--fs-button); font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color 0.2s var(--sdh-ease), color 0.2s var(--sdh-ease), border-color 0.2s var(--sdh-ease), scale 0.1s var(--sdh-ease);
+}
+/* The site hides icons inside .btn; this hero's buttons carry their own arrow, so .sdh-btn is a separate class */
+.sdh-btn svg { flex: none; transition: transform 0.2s var(--sdh-ease); }
+.sdh-btn:active { scale: 0.98; }
+.sdh-btn-primary { background: var(--sdh-accent); color: #fff; border: 1px solid var(--sdh-accent); }
+.sdh-btn-primary:hover { background: var(--sdh-accent-deep); border-color: var(--sdh-accent-deep); color: #fff; }
+.sdh-btn-primary:hover svg { transform: translateX(2px); }
+.sdh-btn-secondary { background: transparent; color: var(--sdh-ink); border: 1px solid rgba(255, 255, 255, 0.24); }
+.sdh-btn-secondary:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.4); }
+.sdh-btn-sm { min-height: 44px; padding: 0 18px; border-radius: 12px; font-size: 0.92rem; }
+
+.sdh-stats { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 44px 0 0; padding-top: 22px; border-top: 1px solid var(--sdh-line); }
+.sdh-stats div { display: flex; flex-direction: column-reverse; gap: 2px; }
+.sdh-stats dd { margin: 0; font-size: 1.35rem; font-weight: 600; color: var(--sdh-ink); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.sdh-stats dt { color: var(--sdh-grey); font-size: 0.82rem; }
+
+/* ---------- Stage ---------- */
+.sdh-stage { display: flex; flex-direction: column; gap: 14px; min-width: 0; width: 100%; }
+@media (min-width: 1024px) {
+  /* On wide but short screens the table is sized from the height, so the whole stage fits one screen */
+  .sdh-stage { max-width: max(520px, calc((100svh - 72px - 290px) * 1.5)); margin-left: auto; }
+}
+
+.sdh-picker-wrap { display: flex; flex-direction: column; gap: 10px; }
+.sdh-picker-label { margin: 0; color: var(--sdh-grey); font-size: 0.82rem; font-weight: 500; }
+.sdh-picker {
+  display: flex; gap: 4px; padding: 4px; border-radius: 14px; overflow-x: auto; scrollbar-width: none;
+  background: var(--sdh-card); border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.sdh-picker::-webkit-scrollbar { display: none; }
+/* When the tabs do not fit (phones, narrow desktops) they scroll, and the clipped edge fades to say so */
+.sdh-picker[data-overflow] { scroll-snap-type: x proximity; mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+.sdh-picker[data-overflow="end"] { mask-image: linear-gradient(90deg, transparent, #000 40px); }
+.sdh-tab {
+  position: relative; flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; cursor: pointer; scroll-snap-align: start;
+  color: rgba(251, 243, 234, 0.72); font: inherit; font-size: 0.86rem; font-weight: 500; white-space: nowrap;
+  transition: color 0.3s var(--sdh-ease);
+}
+.sdh-tab:hover { color: var(--sdh-ink); }
+.sdh-tab.is-active { color: #fff; }
+.sdh-tab > svg, .sdh-tab-text { position: relative; }
+.sdh-tab-pill { position: absolute; inset: 0; border-radius: 10px; background: var(--sdh-accent); }
+.sdh-tab-dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--sdh-gold); }
+.sdh-tab.is-active .sdh-tab-dot { background: #fff; }
+
+/* ---------- Table ---------- */
+.sdh-frame { padding: 8px; border-radius: 22px; background: var(--sdh-card); border: 1px solid rgba(255, 255, 255, 0.07); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9); }
+.sdh-board { position: relative; isolation: isolate; aspect-ratio: 1600 / 1066; width: 100%; overflow: hidden; border-radius: 15px; background: #2a1c17; }
+.sdh-table-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sdh-dim { position: absolute; inset: 0; background: #120a07; pointer-events: none; }
+.sdh-dish {
+  position: absolute; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer;
+  transition: scale 0.15s; -webkit-tap-highlight-color: transparent;
+}
+.sdh-dish:active { scale: 0.97; }
+.sdh-dish:focus-visible { outline-offset: 4px; }
+.sdh-dish-img { display: block; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+/* A lifted plate casts a soft shadow straight down onto the table */
+.sdh-dish-img.is-lifted { filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.6)) brightness(1.06); }
+.sdh-dish-img.is-preview { filter: brightness(0.92) saturate(0.92); }
+.sdh-board[data-bright] .sdh-dish-img.is-preview { filter: none; }
+
+.sdh-tag {
+  position: absolute; left: 50%; z-index: 30; translate: -50% 0; pointer-events: none; white-space: nowrap;
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px;
+  background: rgba(46, 29, 24, 0.92); border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.7);
+}
+.sdh-tag.is-above { bottom: calc(100% + 6px); }
+.sdh-tag.is-below { top: calc(100% + 6px); }
+.sdh-tag-mark { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: var(--sdh-ink); }
+.sdh-tag-mark.is-on { background: var(--sdh-accent); color: #fff; }
+.sdh-tag-name { color: var(--sdh-ink); font-size: 0.8rem; font-weight: 600; }
+.sdh-tag-meta { color: var(--sdh-grey); font-size: 0.72rem; }
+
+.sdh-chip {
+  position: absolute; z-index: 60; margin: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 500;
+}
+.sdh-chip-preview { top: 12px; right: 12px; background: var(--sdh-ink); color: var(--sdh-page); }
+.sdh-chip-hint { bottom: 12px; left: 12px; background: rgba(0, 0, 0, 0.55); color: rgba(255, 255, 255, 0.82); }
+@media (max-width: 639.98px) { .sdh-chip-hint { display: none; } }
+
+/* ---------- Your table ---------- */
+.sdh-panel {
+  display: flex; flex-direction: column; gap: 14px; padding: 16px 0 0;
+  border-top: 1px solid rgba(255, 244, 236, 0.12);
+}
+@media (min-width: 640px) { .sdh-panel { flex-flow: row wrap; align-items: center; gap: 10px 18px; } }
+.sdh-panel-head { min-width: 0; flex: 0 1 auto; max-width: 16rem; }
+.sdh-panel-title { margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--sdh-gold); }
+.sdh-panel-sub { color: var(--sdh-grey); font-weight: 500; }
+.sdh-panel-count { display: flex; align-items: baseline; gap: 6px; margin: 2px 0 0; color: var(--sdh-ink); font-size: 0.92rem; font-weight: 500; line-height: 1.35; }
+.sdh-tally { position: relative; display: inline-flex; height: 1.3em; overflow: hidden; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; align-self: center; }
+.sdh-tally > span { display: block; }
+.sdh-picks { display: flex; align-items: center; gap: 4px; flex: none; min-width: 0; min-height: 44px; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.sdh-picks::-webkit-scrollbar { display: none; }
+.sdh-picks li { flex: none; }
+.sdh-pick {
+  position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05); cursor: pointer; transition: background-color 0.2s;
+}
+.sdh-pick:hover { background: rgba(255, 255, 255, 0.12); }
+.sdh-pick img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+.sdh-pick-x {
+  position: absolute; top: -2px; right: -2px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--sdh-ink); color: var(--sdh-page); scale: 0; transition: scale 0.2s var(--sdh-ease);
+}
+.sdh-pick:hover .sdh-pick-x, .sdh-pick:focus-visible .sdh-pick-x { scale: 1; }
+@media (hover: none) { .sdh-pick-x { scale: 1; } }
+.sdh-picks-empty { color: var(--sdh-grey); font-size: 0.84rem; flex: 1 1 auto !important; white-space: normal; }
+.sdh-panel-actions { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+@media (max-width: 639.98px) { .sdh-panel-actions { margin-left: 0; } }
+.sdh-panel-actions .sdh-btn { flex: 1; }
+@media (min-width: 640px) { .sdh-panel-actions .sdh-btn { flex: none; } .sdh-picks { flex: 1 1 9rem; } }
+.sdh-icon-btn {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; cursor: pointer;
+  color: var(--sdh-grey); transition: color 0.2s, background-color 0.2s;
+}
+.sdh-icon-btn:hover { color: var(--sdh-ink); background: rgba(255, 255, 255, 0.06); }
+
+/* ---------- Foot: the booking search straddles the seam between the scene and the page ---------- */
+.sdh-foot { position: relative; z-index: 2; margin-top: -72px; }
+.sdh-foot .search-panel { margin: 0 auto; max-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sdh-btn:active { scale: none; }
+}

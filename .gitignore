@@ -1,0 +1,24 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# local database
+prisma/*.db
+prisma/*.db-journal
+prisma/backups/
+
+# secrets
+.env
+.env.local
+.env.*.local
+
+npm-debug.log*
+.DS_Store
+
+# IDE binaries that live in this folder
+Antigravity IDE/
+
+# design tool cache
+.impeccable/

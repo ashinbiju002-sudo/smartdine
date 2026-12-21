@@ -1,0 +1,497 @@
+// SmartDine data model (SRS section 7).
+// SQLite is used for local development. String columns hold enum-like values;
+// the allowed values are documented next to each field and enforced in src/lib.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  email              String   @unique
+  passwordHash       String
+  name               String
+  phone              String?
+  role               String   @default("CUSTOMER") // CUSTOMER | PARTNER | ADMIN
+  status             String   @default("ACTIVE") // ACTIVE | SUSPENDED
+  dietType           String   @default("ANY") // ANY | VEGETARIAN | VEGAN
+  spiceMax           Int      @default(4) // 0 (none) .. 4 (very hot) - highest spice the user accepts
+  allergies          String   @default("") // comma separated allergen tags, e.g. "peanut,shellfish"
+  dislikes           String   @default("") // comma separated ingredient names
+  mutedNotifications String   @default("") // comma separated notification types the user opted out of
+  dealAlerts         Boolean  @default(false) // "Notify me" when a new surplus deal is published
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  sessions        Session[]
+  restaurants     Restaurant[]
+  reservations    Reservation[]
+  waitlist        WaitlistEntry[]
+  orders          Order[]
+  groupsOrganized GroupSession[]
+  groupMembers    GroupMember[]
+  dealClaims      DealClaim[]
+  offers          CancellationOffer[]
+  reviews         Review[]
+  notifications   Notification[]
+  aiInteractions  AiInteraction[]
+  reports         Report[]
+  favorites       Favorite[]
+  activity        ActivityLog[]
+  payments        Payment[]
+}
+
+model Session {
+  id        String   @id // sha256 of the cookie token
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Restaurant {
+  id                String    @id @default(cuid())
+  ownerId           String
+  name              String
+  description       String    @default("")
+  cuisines          String    @default("") // comma separated
+  area              String
+  address           String    @default("")
+  priceLevel        Int       @default(2) // 1..4
+  avgCostPerPerson  Int       @default(400) // INR, restaurant-declared
+  rating            Float     @default(0)
+  ratingCount       Int       @default(0)
+  openTime          String    @default("11:00") // HH:MM
+  closeTime         String    @default("23:00") // HH:MM
+  slotMinutes       Int       @default(30)
+  diningMinutes     Int       @default(90) // restaurant-declared typical table turn time
+  taxRate           Float     @default(0.05)
+  serviceRate       Float     @default(0)
+  cancelCutoffMin   Int       @default(60) // customers can cancel/modify up to N minutes before
+  depositPerGuest   Int       @default(0) // INR paid online after booking; 0 = no deposit. Deducted from the bill
+  offerWindowMin    Int       @default(10) // cancellation-recovery response window
+  status            String    @default("PENDING") // PENDING | APPROVED | REJECTED | SUSPENDED
+  statusNote        String?
+  walkInWaitMin     Int? // staff-entered current walk-in wait estimate
+  walkInWaitAt      DateTime? // when staff last updated it
+  imageUrl          String    @default("") // cover photo: a local /images/... path or an https URL
+  acceptingBookings Boolean   @default(true) // partner can pause online bookings without being delisted
+  pauseNote         String? // shown to diners while bookings are paused
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  owner        User                @relation(fields: [ownerId], references: [id])
+  tables       RestaurantTable[]
+  categories   MenuCategory[]
+  menuItems    MenuItem[]
+  reservations Reservation[]
+  waitlist     WaitlistEntry[]
+  orders       Order[]
+  groups       GroupSession[]
+  crowd        CrowdObservation[]
+  deals        SurplusDeal[]
+  offers       CancellationOffer[]
+  interior     RestaurantInterior?
+  reviews      Review[]
+  reports      Report[]
+  favorites    Favorite[]
+  payments     Payment[]
+
+  @@index([status])
+}
+
+model RestaurantTable {
+  id           String   @id @default(cuid())
+  restaurantId String
+  label        String
+  capacity     Int
+  active       Boolean  @default(true)
+  zone         String   @default("Main") // floor area, e.g. Main, Terrace, Window
+  posX         Int? // floor-plan grid column (0-based); null = auto layout
+  posY         Int? // floor-plan grid row (0-based)
+  shape        String   @default("auto") // auto | round | square | rect (auto: by capacity)
+  features     String   @default("") // comma list: window,garden,private,outdoor,family,booth
+  createdAt    DateTime @default(now())
+
+  restaurant   Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+  offers       CancellationOffer[]
+
+  @@unique([restaurantId, label])
+}
+
+model MenuCategory {
+  id           String     @id @default(cuid())
+  restaurantId String
+  name         String
+  sortOrder    Int        @default(0)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  items        MenuItem[]
+}
+
+model MenuItem {
+  id               String   @id @default(cuid())
+  restaurantId     String
+  categoryId       String?
+  name             String
+  description      String   @default("")
+  price            Int // INR
+  course           String   @default("MAIN") // STARTER | MAIN | DESSERT | BEVERAGE
+  prepMinutes      Int      @default(15) // restaurant-provided estimate
+  dietType         String   @default("NON_VEG") // VEGAN | VEGETARIAN | NON_VEG
+  spiceLevel       Int      @default(1) // 0..4
+  available        Boolean  @default(true)
+  preorderable     Boolean  @default(true)
+  ingredientsKnown Boolean  @default(false) // false => allergen data missing, never treated as safe
+  customizations   String   @default("") // comma separated options, e.g. "less spicy,no onion"
+  createdAt        DateTime @default(now())
+
+  restaurant  Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  category    MenuCategory?        @relation(fields: [categoryId], references: [id])
+  ingredients MenuItemIngredient[]
+  orderItems  OrderItem[]
+
+  @@index([restaurantId])
+}
+
+model MenuItemIngredient {
+  id          String   @id @default(cuid())
+  menuItemId  String
+  name        String
+  allergenTag String? // e.g. peanut, tree_nut, dairy, gluten, shellfish, egg, soy, fish, sesame
+  removable   Boolean  @default(false)
+  menuItem    MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+}
+
+model Reservation {
+  id             String    @id @default(cuid())
+  customerId     String
+  restaurantId   String
+  tableId        String
+  startAt        DateTime
+  endAt          DateTime
+  partySize      Int
+  status         String    @default("CONFIRMED") // CONFIRMED | SEATED | COMPLETED | CANCELLED | NO_SHOW
+  source         String    @default("DIRECT") // DIRECT | AUTOPILOT | RECOVERY
+  notes          String    @default("")
+  lateByMin      Int       @default(0) // diner-reported delay after startAt; endAt is extended by the same amount
+  lateReportedAt DateTime? // when the diner last reported it (shown to staff; not a live location)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  customer   User                @relation(fields: [customerId], references: [id])
+  restaurant Restaurant          @relation(fields: [restaurantId], references: [id])
+  table      RestaurantTable     @relation(fields: [tableId], references: [id])
+  orders     Order[]
+  offers     CancellationOffer[]
+  groups     GroupSession[]
+  payments   Payment[]
+
+  @@index([tableId, startAt])
+  @@index([restaurantId, startAt])
+  @@index([customerId])
+}
+
+model WaitlistEntry {
+  id           String    @id @default(cuid())
+  restaurantId String
+  customerId   String
+  partySize    Int
+  preferredAt  DateTime?
+  status       String    @default("WAITING") // WAITING | OFFERED | NOTIFIED | SEATED | CONVERTED | CANCELLED
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  restaurant Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  customer   User                @relation(fields: [customerId], references: [id])
+  offers     CancellationOffer[]
+
+  @@index([restaurantId, status])
+}
+
+model Order {
+  id            String    @id @default(cuid())
+  customerId    String
+  restaurantId  String
+  reservationId String?
+  groupId       String?
+  status        String    @default("CONFIRMED") // CONFIRMED | PREPARING | SERVED | CANCELLED
+  subtotal      Int
+  tax           Int
+  service       Int       @default(0)
+  total         Int
+  targetServeAt DateTime?
+  createdAt     DateTime  @default(now())
+
+  customer     User          @relation(fields: [customerId], references: [id])
+  restaurant   Restaurant    @relation(fields: [restaurantId], references: [id])
+  reservation  Reservation?  @relation(fields: [reservationId], references: [id])
+  group        GroupSession? @relation(fields: [groupId], references: [id])
+  items        OrderItem[]
+  servingTasks ServingTask[]
+
+  @@index([restaurantId, createdAt])
+  @@index([customerId])
+}
+
+model OrderItem {
+  id            String   @id @default(cuid())
+  orderId       String
+  menuItemId    String
+  quantity      Int
+  unitPrice     Int
+  customization String   @default("")
+  memberName    String?
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem      MenuItem @relation(fields: [menuItemId], references: [id])
+}
+
+model GroupSession {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  organizerId   String
+  restaurantId  String
+  reservationId String?
+  title         String
+  splitMethod   String   @default("EQUAL") // EQUAL | ITEM
+  status        String   @default("OPEN") // OPEN | ORDERED | CLOSED
+  createdAt     DateTime @default(now())
+
+  organizer   User          @relation(fields: [organizerId], references: [id])
+  restaurant  Restaurant    @relation(fields: [restaurantId], references: [id])
+  reservation Reservation?  @relation(fields: [reservationId], references: [id])
+  members     GroupMember[]
+  orders      Order[]
+}
+
+model GroupMember {
+  id          String       @id @default(cuid())
+  groupId     String
+  userId      String
+  displayName String
+  selections  String       @default("[]") // JSON [{menuItemId, quantity}]
+  notes       String       @default("")
+  submitted   Boolean      @default(false)
+  joinedAt    DateTime     @default(now())
+  group       GroupSession @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id])
+
+  @@unique([groupId, userId])
+}
+
+model ServingTask {
+  id               String    @id @default(cuid())
+  orderId          String
+  course           String // STARTER | MAIN | DESSERT | BEVERAGE
+  label            String
+  prepMinutes      Int
+  targetServeAt    DateTime
+  suggestedStartAt DateTime
+  overrideStartAt  DateTime? // staff override
+  status           String    @default("PENDING") // PENDING | PREPARING | READY | SERVED
+  updatedAt        DateTime  @updatedAt
+  order            Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model CrowdObservation {
+  id           String     @id @default(cuid())
+  restaurantId String
+  date         DateTime
+  weekday      Int // 0 = Sunday
+  hour         Int // 0..23
+  guests       Int
+  synthetic    Boolean    @default(true) // labelled demo data
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId, weekday, hour])
+}
+
+model SurplusDeal {
+  id              String      @id @default(cuid())
+  restaurantId    String
+  title           String
+  description     String      @default("")
+  originalPrice   Int
+  dealPrice       Int
+  quantity        Int
+  claimed         Int         @default(0)
+  pickupStart     DateTime
+  pickupEnd       DateTime
+  expiresAt       DateTime
+  safetyConfirmed Boolean     @default(false)
+  active          Boolean     @default(true)
+  dietType        String      @default("") // "" (not stated) | VEGETARIAN | VEGAN | NON_VEG
+  imageUrl        String      @default("") // optional food photo: a local /images/... path or an https URL
+  portionGrams    Int? // restaurant-declared weight per portion; used for "food waste prevented"
+  createdAt       DateTime    @default(now())
+  restaurant      Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  claims          DealClaim[]
+
+  @@index([active, expiresAt])
+}
+
+model DealClaim {
+  id         String      @id @default(cuid())
+  dealId     String
+  customerId String
+  quantity   Int
+  status     String      @default("CLAIMED") // CLAIMED | PICKED_UP | CANCELLED
+  createdAt  DateTime    @default(now())
+  deal       SurplusDeal @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  customer   User        @relation(fields: [customerId], references: [id])
+}
+
+model CancellationOffer {
+  id              String    @id @default(cuid())
+  reservationId   String // the cancelled reservation that released the slot
+  restaurantId    String
+  tableId         String
+  waitlistEntryId String
+  customerId      String
+  startAt         DateTime
+  endAt           DateTime
+  status          String    @default("PENDING") // PENDING | ACCEPTED | DECLINED | EXPIRED | FAILED
+  expiresAt       DateTime
+  respondedAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  reservation   Reservation     @relation(fields: [reservationId], references: [id])
+  restaurant    Restaurant      @relation(fields: [restaurantId], references: [id])
+  table         RestaurantTable @relation(fields: [tableId], references: [id])
+  waitlistEntry WaitlistEntry   @relation(fields: [waitlistEntryId], references: [id])
+  customer      User            @relation(fields: [customerId], references: [id])
+
+  @@index([status, expiresAt])
+}
+
+model Review {
+  id           String     @id @default(cuid())
+  restaurantId String
+  customerId   String
+  rating       Int
+  comment      String     @default("")
+  reply        String? // restaurant owner's public reply
+  repliedAt    DateTime?
+  createdAt    DateTime   @default(now())
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  customer     User       @relation(fields: [customerId], references: [id])
+
+  @@unique([restaurantId, customerId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String // BOOKING | QUEUE | ORDER | CANCELLATION | DEAL | GROUP | ACCOUNT
+  title     String
+  body      String
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
+
+model AiInteraction {
+  id        String   @id @default(cuid())
+  userId    String?
+  feature   String // ASSISTANT | AUTOPILOT_PARSE
+  prompt    String // truncated user text, never secrets
+  response  String
+  usedModel Boolean
+  model     String?
+  latencyMs Int
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model Report {
+  id           String      @id @default(cuid())
+  reporterId   String
+  restaurantId String?
+  message      String
+  status       String      @default("OPEN") // OPEN | RESOLVED
+  createdAt    DateTime    @default(now())
+  reporter     User        @relation(fields: [reporterId], references: [id])
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model Favorite {
+  id           String     @id @default(cuid())
+  userId       String
+  restaurantId String
+  createdAt    DateTime   @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, restaurantId])
+  @@index([restaurantId])
+}
+
+/// Audit trail of security-relevant and administrative actions (admin "Activity log").
+model ActivityLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String // e.g. AUTH_LOGIN, AUTH_LOGIN_FAILED, RESTAURANT_STATUS, USER_ROLE, RESERVATION_CREATE
+  entity    String   @default("") // e.g. Restaurant, User, Reservation
+  entityId  String?
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+/// Per-restaurant interior (walls, windows, doors, furniture, room settings) as a zod-validated JSON
+/// document. Partners edit the draft; diners only ever see the published copy.
+model RestaurantInterior {
+  id           String     @id @default(cuid())
+  restaurantId String     @unique
+  draft        String
+  published    String?
+  version      Int        @default(1)
+  updatedAt    DateTime   @updatedAt
+  publishedAt  DateTime?
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+}
+
+// Online payment for a reservation (Razorpay). Amounts are whole INR. One row per checkout attempt;
+// what is owed is recomputed from the reservation, so refunds follow cancellations and no-shows.
+model Payment {
+  id               String    @id @default(cuid())
+  reservationId    String
+  customerId       String
+  restaurantId     String
+  depositAmount    Int // part of `amount` that was deposit when the checkout was created
+  preorderAmount   Int // part of `amount` that was pre-order
+  amount           Int
+  refundedAmount   Int       @default(0)
+  status           String    @default("CREATED") // CREATED | PAID | FAILED
+  mode             String    @default("TEST") // TEST | LIVE, from the Razorpay key in use
+  gatewayOrderId   String    @unique // Razorpay order_...
+  gatewayPaymentId String? // Razorpay pay_...
+  note             String    @default("") // last refund or verification problem, for staff
+  createdAt        DateTime  @default(now())
+  paidAt           DateTime?
+
+  reservation Reservation @relation(fields: [reservationId], references: [id])
+  customer    User        @relation(fields: [customerId], references: [id])
+  restaurant  Restaurant  @relation(fields: [restaurantId], references: [id])
+
+  @@index([reservationId])
+  @@index([restaurantId, createdAt])
+}
