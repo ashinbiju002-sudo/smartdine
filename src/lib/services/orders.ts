@@ -6,6 +6,7 @@ import { prisma, type Tx } from "../db";
 import { buildServingPlan, nextServingStatus } from "../logic/serving";
 import { addMinutes } from "../logic/time";
 import { priceLines } from "../logic/autopilot";
+import { lockRow } from "../lock";
 import { notify } from "../notify";
 import { BusinessError, fail, ok, type Result } from "../result";
 import { fmtTime } from "../format";
@@ -100,6 +101,8 @@ export async function createPreorder(
 ): Promise<Result<Order>> {
   try {
     const order = await prisma.$transaction(async (tx) => {
+      // Row lock: a double tap cannot place two pre-orders, and a cancellation waits for this to finish.
+      await lockRow(tx, "Reservation", reservationId);
       const res = await tx.reservation.findUnique({ where: { id: reservationId } });
       if (!res || res.customerId !== customerId) throw new BusinessError("Reservation not found.");
       if (res.status !== "CONFIRMED") throw new BusinessError("Pre-orders need a confirmed reservation.");
@@ -152,6 +155,8 @@ export async function updateServingTask(
   const next = nextServingStatus(task.status);
   if (!next) return fail("This course has already been served.");
   const moved = await prisma.$transaction(async (tx) => {
+    // Two courses finishing together must see each other, or the order would never become SERVED.
+    await lockRow(tx, "Order", task.orderId);
     // Conditional: two staff tapping together move the course one step, and a cancelled order stays cancelled.
     const changed = await tx.servingTask.updateMany({ where: { id: taskId, status: task.status, order: { status: { not: "CANCELLED" } } }, data: { status: next } });
     if (changed.count === 0) return false;

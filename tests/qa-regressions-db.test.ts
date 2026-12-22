@@ -1,15 +1,9 @@
-// Regressions found in the December 2026 QA pass. Real services on a throwaway SQLite database.
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+// Regressions found in the December 2026 QA pass. Real services on a throwaway local PostgreSQL database.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Restaurant, User } from "@prisma/client";
 import { combineDateTime } from "../src/lib/logic/time";
+import { useTestDatabase } from "./support/db";
 
-const dir = mkdtempSync(path.join(tmpdir(), "smartdine-qa-"));
-const url = `file:${path.join(dir, "test.db").replaceAll("\\", "/")}`;
-process.env.DATABASE_URL = url;
 process.env.QR_SECRET = "test-secret-".repeat(4);
 process.env.SMTP_HOST = "";
 
@@ -54,7 +48,7 @@ const settled = async <T>(jobs: Promise<T>[]) => {
 };
 
 beforeAll(async () => {
-  execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" });
+  await useTestDatabase("qa");
   prisma = (await import("../src/lib/db")).prisma;
   svc = {
     ...(await import("../src/lib/services/reservations")),
@@ -77,7 +71,6 @@ beforeEach(async () => {
 });
 afterAll(async () => {
   await prisma?.$disconnect();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe("dates", () => {

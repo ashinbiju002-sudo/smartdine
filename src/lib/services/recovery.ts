@@ -10,8 +10,9 @@ import { notify } from "../notify";
 import { fmtDateTime } from "../format";
 import { BusinessError, fail, ok, type Result } from "../result";
 import { isWriteConflict, withLock } from "../lock";
+import { inBackground } from "../background";
 import { ACTIVE_STATUSES } from "../logic/status";
-import { bookingsBetween } from "./reservations";
+import { bookingsBetween, customerLockKey, restaurantLockKey } from "./reservations";
 import { queueSince } from "./queue";
 import { sendBookingEmails } from "./bookingEmails";
 import { ensurePass } from "./qrPass";
@@ -103,7 +104,7 @@ export async function acceptOffer(offerId: string, userId: string): Promise<Resu
   const target = await prisma.cancellationOffer.findUnique({ where: { id: offerId }, select: { restaurantId: true, customerId: true } });
   if (!target || target.customerId !== userId) return fail("Offer not found.");
   try {
-    const reservationId = await withLock(`restaurant:${target.restaurantId}`, () => prisma.$transaction(async (tx) => {
+    const reservationId = await withLock([restaurantLockKey(target.restaurantId), customerLockKey(userId)], async (tx) => {
       const offer = await tx.cancellationOffer.findUnique({
         where: { id: offerId },
         include: { restaurant: { include: { tables: true } }, waitlistEntry: true },
@@ -156,10 +157,10 @@ export async function acceptOffer(offerId: string, userId: string): Promise<Resu
       await notify(userId, "BOOKING", "Reservation confirmed", `${offer.restaurant.name}, table ${table.label}, ${fmtDateTime(offer.startAt)}.`, `/reservations/${created.id}`, tx);
       await notify(offer.restaurant.ownerId, "CANCELLATION", "Released slot filled", `Waitlist party of ${party} accepted ${fmtDateTime(offer.startAt)} (table ${table.label}).`, "/partner", tx);
       return created.id;
-    }));
+    });
     if (!reservationId) return fail("Sorry - that slot was just taken. You remain in the queue.");
     await ensurePass(reservationId);
-    void sendBookingEmails(reservationId);
+    inBackground(() => sendBookingEmails(reservationId));
     return ok(reservationId);
   } catch (err) {
     if (err instanceof BusinessError) return fail(err.message);

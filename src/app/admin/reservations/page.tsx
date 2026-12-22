@@ -36,7 +36,7 @@ export default async function AdminReservationsPage({ searchParams }: Props) {
     ...whenWhere[when],
     ...(status !== "ALL" ? { status } : {}),
     ...(restaurantId ? { restaurantId } : {}),
-    ...(q ? { OR: [{ customer: { name: { contains: q } } }, { customer: { email: { contains: q } } }, { id: { endsWith: refQ } }] } : {}),
+    ...(q ? { OR: [{ customer: { name: { contains: q, mode: "insensitive" } } }, { customer: { email: { contains: q, mode: "insensitive" } } }, { id: { endsWith: refQ } }] } : {}),
   };
   const [rows, total, restaurants, statusCounts, recoveries] = await Promise.all([
     prisma.reservation.findMany({

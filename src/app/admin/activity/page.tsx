@@ -37,7 +37,7 @@ export default async function AdminActivityPage({ searchParams }: Props) {
   const prefixes = GROUPS[group].prefix;
   const where: Prisma.ActivityLogWhereInput = {
     ...(prefixes.length ? { OR: prefixes.map((p) => (p.endsWith("_") ? { action: { startsWith: p } } : { action: p })) } : {}),
-    ...(q ? { AND: [{ OR: [{ detail: { contains: q } }, { actor: { name: { contains: q } } }, { actor: { email: { contains: q } } }] }] } : {}),
+    ...(q ? { AND: [{ OR: [{ detail: { contains: q, mode: "insensitive" } }, { actor: { name: { contains: q, mode: "insensitive" } } }, { actor: { email: { contains: q, mode: "insensitive" } } }] }] } : {}),
   };
   const [rows, total, failed24] = await Promise.all([
     prisma.activityLog.findMany({ where, include: { actor: { select: { name: true, email: true, role: true } } }, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE, take: PAGE }),

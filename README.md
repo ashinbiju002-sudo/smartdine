@@ -1,7 +1,7 @@
 # SmartDine
 
 AI-driven smart restaurant reservation and dining management. This is a **Next.js web MVP** built from
-`docs/SmartDine_SRS.md`. It runs entirely on your machine: SQLite database, no cloud accounts, and AI is optional.
+`docs/SmartDine_SRS.md`. Data lives in PostgreSQL on Supabase, it deploys to Vercel, and AI is optional.
 
 > The SRS targets an Android-first app. This project implements it as a mobile-first responsive web app
 > (Next.js), as requested. It runs in a phone browser and can later be wrapped as a PWA or Android WebView.
@@ -13,11 +13,12 @@ Prerequisite: **Node.js 20 LTS or newer** (`node -v`). On Windows: `winget insta
 ```powershell
 cd C:\smartdine
 npm install
-npm run setup      # creates prisma/dev.db and loads demo data
+# copy .env.example to .env and fill in the two SUPABASE_ connection strings and QR_SECRET
+npm run setup      # creates the tables; loads demo data only if the database is empty
 npm run dev        # http://localhost:3000
 ```
 
-Demo accounts (local only, created by the seed):
+Demo accounts (created by the seed). **These passwords are public: change them before putting the app online.**
 
 | Role | Email | Password |
 |---|---|---|
@@ -50,8 +51,29 @@ Other commands:
 npm test           # unit tests for business logic (vitest)
 npm run typecheck  # TypeScript check
 npm run build      # production build
-npm run db:reset   # wipe and re-seed the database
+npm run db:migrate # apply new migrations to the database in .env
+npm run db:status  # show which migrations are applied
 ```
+
+Tests start their own throwaway local PostgreSQL and never use the database in `.env`. Local development does use
+it, so `npm run dev` reads and writes the same data as the deployed site unless you point `.env` at another project.
+
+## Database changes
+
+Edit `prisma/schema.prisma`, add a folder with a `migration.sql` under `prisma/migrations`
+(`npx prisma migrate diff` can write it), run `npm test`, then `npm run db:migrate`. A new table also needs
+`ALTER TABLE "Name" ENABLE ROW LEVEL SECURITY;` so that Supabase's public API cannot read it. Do not run
+`prisma db push` or `prisma migrate reset` against the live database.
+
+## Deploy to Vercel
+
+1. Import the GitHub repository in Vercel. `vercel.json` runs the functions in Frankfurt, next to the database.
+2. Add these environment variables for Production: `SUPABASE_DATABASE_URL`, `SUPABASE_DIRECT_URL` and `QR_SECRET`
+   (the same value as in `.env`, or existing QR codes stop working). Optional: `GEMINI_API_KEY`,
+   `SMARTDINE_AI_MODEL`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, the `SMTP_` settings, `MAIL_FROM` and
+   `APP_URL` (your site's address, for links in emails).
+3. Preview deployments would use live data if they had these variables; give them a separate Supabase project.
+4. Change the demo account passwords, then deploy. Migrations are not run by the build: run `npm run db:migrate` first.
 
 ## Optional: AI with Gemini
 
@@ -84,7 +106,7 @@ Browser (mobile-first UI, server components + server actions)
   -> Next.js server (auth, role guards, validation)
      -> src/lib/services  (DB workflows, transactions)
         -> src/lib/logic  (pure, unit-tested business rules)
-     -> Prisma -> SQLite (prisma/dev.db)
+     -> Prisma -> PostgreSQL on Supabase (pooled connection)
      -> src/lib/ai.ts (optional Claude adapter with fallback)
 ```
 
@@ -122,8 +144,8 @@ Browser (mobile-first UI, server components + server actions)
 | 9 | Cancellation offers expire and re-check availability | `processExpiredOffers` and `acceptOffer` (transactional re-check) |
 | 10 | AI must not invent operational data | Assistant answers come only from retrieved facts; Autopilot ranking is deterministic |
 
-SQLite serialises writers, so a check-then-insert inside a transaction cannot double-book. Moving to PostgreSQL would
-need an exclusion constraint or `SELECT ... FOR UPDATE` (see Limitations).
+Bookings re-check availability while holding PostgreSQL advisory locks for the restaurant and the diner, which work across
+server instances. As a backstop, the `Reservation_no_table_overlap` constraint refuses overlapping bookings of a table.
 
 ### Autopilot scoring (SRS 4.2)
 
@@ -157,10 +179,8 @@ rates. Every plan shows its reasons, its warnings and the score for each factor.
 
 - Web app rather than native Android. No push notifications, and offer expiry runs when pages load rather than on a
   background job.
-- SQLite only, for local use. For PostgreSQL/Supabase, change the `datasource` provider. Before multi-user
-  production, add a DB-level overlap guard (for example `EXCLUDE USING gist` on `tstzrange`).
 - No payments, refunds, POS integration, maps or real crowd sensing (SRS 9.2).
-- Times use the server's local timezone.
+- One timezone for all restaurants (`APP_TIMEZONE`, default Asia/Kolkata).
 - Allergen information is only as accurate as the data restaurants enter. It is not medical-grade.
 
 See `docs/TEST_CHECKLIST.md` for the manual QA script.

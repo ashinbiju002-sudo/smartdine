@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { lockRow } from "@/lib/lock";
 import { requireUser } from "@/lib/auth";
 import { withMessage } from "@/lib/format";
 import { ALLERGENS } from "@/lib/logic/allergens";
@@ -218,6 +219,7 @@ export async function reviewAction(fd: FormData) {
   const comment = str(fd, "comment").slice(0, 500);
 
   await prisma.$transaction(async (tx) => {
+    await lockRow(tx, "Restaurant", restaurantId); // the average is read, then rewritten
     const r = await tx.restaurant.findUniqueOrThrow({ where: { id: restaurantId } });
     const existing = await tx.review.findUnique({ where: { restaurantId_customerId: { restaurantId, customerId: user.id } } });
     let total = r.rating * r.ratingCount;

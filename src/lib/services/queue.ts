@@ -33,9 +33,9 @@ export async function joinQueue(
     return fail(`Parties of ${partySize} can't be seated here (largest table seats ${maxCapacity(r.tables)}).`);
   }
   // One at a time per diner, so a double tap cannot add two entries.
-  const entry = await withLock(`queue:${restaurantId}:${customerId}`, async () => {
-    const existing = await prisma.waitlistEntry.findFirst({ where: { restaurantId, customerId, ...openQueueWhere() } });
-    return existing ? null : prisma.waitlistEntry.create({ data: { restaurantId, customerId, partySize, preferredAt } });
+  const entry = await withLock(`queue:${restaurantId}:${customerId}`, async (tx) => {
+    const existing = await tx.waitlistEntry.findFirst({ where: { restaurantId, customerId, ...openQueueWhere() } });
+    return existing ? null : tx.waitlistEntry.create({ data: { restaurantId, customerId, partySize, preferredAt } });
   });
   if (!entry) return fail("You are already in this restaurant's queue.");
   await notify(r.ownerId, "QUEUE", "New queue entry", `Party of ${partySize} joined the queue.`, "/partner");

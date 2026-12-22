@@ -38,7 +38,7 @@ export default async function MyReservationsPage({ searchParams }: Props) {
   const where: Prisma.ReservationWhereInput = {
     customerId: user.id,
     ...byTab[tab],
-    ...(q ? { restaurant: { name: { contains: q } } } : {}),
+    ...(q ? { restaurant: { name: { contains: q, mode: "insensitive" } } } : {}),
   };
   const [rows, total, counts] = await Promise.all([
     prisma.reservation.findMany({

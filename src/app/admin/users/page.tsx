@@ -28,7 +28,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
   const status = sp(params, "status") === "SUSPENDED" ? "SUSPENDED" : "";
   const page = Math.max(1, Number(sp(params, "page") ?? "1") || 1);
   const where: Prisma.UserWhereInput = {
-    ...(q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }] } : {}),
+    ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }] } : {}),
     ...(role !== "ALL" ? { role } : {}),
     ...(status ? { status } : {}),
   };

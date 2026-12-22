@@ -3,6 +3,8 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
+import "../src/lib/timezone";
+
 const prisma = new PrismaClient();
 
 type Ing = [name: string, allergen?: string | null, removable?: boolean];
@@ -320,7 +322,12 @@ function at(dayOffset: number, minutes: number): Date {
 }
 
 async function main() {
-  console.log("Resetting demo data...");
+  // This script starts by deleting everything, so it only ever runs on an empty database.
+  if ((await prisma.user.count()) > 0 || (await prisma.restaurant.count()) > 0) {
+    console.log("The database already has data, so nothing was changed. Seeding is only for a new, empty database.");
+    return;
+  }
+  console.log("Loading demo data...");
   // Order matters for foreign keys.
   await prisma.$transaction([
     prisma.checkInEvent.deleteMany(),

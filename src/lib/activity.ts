@@ -25,7 +25,9 @@ export type ActivityAction =
 
 /**
  * Appends to the audit trail shown in Admin > Activity. Never stores secrets (no passwords,
- * tokens or full request bodies) and never throws: logging must not break the user's action.
+ * tokens or full request bodies). On its own it never throws: logging must not break the user's action.
+ * Inside a transaction it does, because PostgreSQL has already aborted the whole transaction by then and
+ * hiding the error would report a success that was rolled back.
  */
 export async function logActivity(
   actorId: string | null,
@@ -38,6 +40,7 @@ export async function logActivity(
   try {
     await tx.activityLog.create({ data: { actorId, action, entity, entityId, detail: detail.slice(0, 300) } });
   } catch (err) {
+    if (tx !== prisma) throw err;
     console.error("activity log failed", err);
   }
 }

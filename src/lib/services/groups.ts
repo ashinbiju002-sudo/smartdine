@@ -3,11 +3,11 @@
 import crypto from "node:crypto";
 import type { GroupMember, MenuItem, User } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db";
+import { prisma, type Tx } from "../db";
 import { equalSplit, itemSplit } from "../logic/split";
 import { priceLines } from "../logic/autopilot";
 import { addMinutes } from "../logic/time";
-import { withLock } from "../lock";
+import { lockRow, withLock } from "../lock";
 import { notify } from "../notify";
 import { BusinessError, fail, ok, type Result } from "../result";
 import { createOrderTx, DEFAULT_FIRST_SERVE_OFFSET_MIN } from "./orders";
@@ -62,20 +62,20 @@ function uniqueName(name: string, taken: string[]): string {
 
 export async function joinGroup(code: string, user: User): Promise<Result<string>> {
   // One join at a time per group: a double tap joins once, and two people cannot get the same name.
-  return withLock(`group:${code.trim().toUpperCase()}`, () => joinGroupOnce(code, user));
+  return withLock(`group:${code.trim().toUpperCase()}`, (tx) => joinGroupOnce(tx, code, user));
 }
 
-async function joinGroupOnce(code: string, user: User): Promise<Result<string>> {
-  const g = await prisma.groupSession.findUnique({ where: { code: code.trim().toUpperCase() }, include: { members: true } });
+async function joinGroupOnce(tx: Tx, code: string, user: User): Promise<Result<string>> {
+  const g = await tx.groupSession.findUnique({ where: { code: code.trim().toUpperCase() }, include: { members: true } });
   if (!g) return fail("No group found with that code.");
   const already = g.members.some((m) => m.userId === user.id);
   if (already) return ok(g.code);
   if (g.status !== "OPEN") return fail("This group is no longer accepting members.");
-  await prisma.groupMember.create({
+  await tx.groupMember.create({
     data: { groupId: g.id, userId: user.id, displayName: uniqueName(user.name, g.members.map((m) => m.displayName)) },
   });
   if (g.organizerId !== user.id) {
-    await notify(g.organizerId, "GROUP", "Member joined", `${user.name} joined "${g.title}".`, `/groups/${g.code}`);
+    await notify(g.organizerId, "GROUP", "Member joined", `${user.name} joined "${g.title}".`, `/groups/${g.code}`, tx);
   }
   return ok(g.code);
 }
@@ -158,6 +158,10 @@ export async function confirmGroupOrder(
 ): Promise<Result> {
   try {
     await prisma.$transaction(async (tx) => {
+      // Row locks: a second tap waits, then sees the group already ordered or the booking cancelled.
+      const found = await tx.groupSession.findUnique({ where: { code }, select: { id: true } });
+      if (found) await lockRow(tx, "GroupSession", found.id);
+      await lockRow(tx, "Reservation", reservationId);
       const g = await tx.groupSession.findUnique({ where: { code }, include: { members: true } });
       if (!g || g.organizerId !== organizer.id) throw new BusinessError("Only the organizer can place the group order.");
       if (g.status !== "OPEN") throw new BusinessError("The group order was already placed.");

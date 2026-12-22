@@ -3,7 +3,7 @@
 
 import type { Payment, User } from "@prisma/client";
 import { prisma } from "../db";
-import { withLock } from "../lock";
+import { serialise, withLock } from "../lock";
 import { notify } from "../notify";
 import { inr } from "../format";
 import { fail, ok, type Result } from "../result";
@@ -24,6 +24,15 @@ import { ensurePass } from "./qrPass";
 import { bookingRef } from "./reservations";
 
 const PAID = ["PAID"];
+
+/**
+ * One settlement or payment record at a time per booking, on every server. The transaction only holds the
+ * lock: each write below is saved on its own, so a refund the gateway accepted stays recorded even if a
+ * later step fails. That needs a second connection, hence one holder at a time in this process.
+ */
+function paymentLock<T>(reservationId: string, fn: () => Promise<T>): Promise<T> {
+  return serialise("payments", () => withLock(`payment:${reservationId}`, fn, { timeout: 90_000 }));
+}
 
 export interface PaymentSummary {
   deposit: number;
@@ -160,7 +169,7 @@ export async function confirmCheckout(
 
 /** Records a captured payment. FAILED is included: a payment can be captured after a first failed check. */
 async function markPaid(row: Payment, gatewayPaymentId: string): Promise<Payment> {
-  const result = await withLock(`payment:${row.reservationId}`, async () => {
+  const result = await paymentLock(row.reservationId, async () => {
     const changed = await prisma.payment.updateMany({
       where: { id: row.id, status: { in: ["CREATED", "FAILED"] } },
       data: { status: "PAID", gatewayPaymentId, paidAt: new Date(), note: "" },
@@ -224,7 +233,7 @@ export async function settlePayments(reservationId: string, reason: string): Pro
 
 async function settle(reservationId: string, reason: string): Promise<number> {
   try {
-    return await withLock(`payment:${reservationId}`, async () => {
+    return await paymentLock(reservationId, async () => {
       const s = await state(reservationId);
       if (!s || s.paid <= 0) return 0;
       const owed = stillOwed(s.res.status, s.deposit, s.preorders);

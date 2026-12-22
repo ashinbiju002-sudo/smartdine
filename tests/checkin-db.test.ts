@@ -1,16 +1,10 @@
-// Runs the real services against a throwaway SQLite database, never prisma/dev.db.
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+// Runs the real services against a throwaway local PostgreSQL database, never Supabase.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Restaurant, User } from "@prisma/client";
 import { hashQrToken, tokenFor } from "../src/lib/logic/checkin";
+import { useTestDatabase } from "./support/db";
 
-const dir = mkdtempSync(path.join(tmpdir(), "smartdine-test-"));
-const url = `file:${path.join(dir, "test.db").replaceAll("\\", "/")}`;
 const SECRET = "test-secret-".repeat(4);
-process.env.DATABASE_URL = url;
 process.env.QR_SECRET = SECRET;
 process.env.RAZORPAY_KEY_ID = "";
 process.env.RAZORPAY_KEY_SECRET = "";
@@ -32,6 +26,9 @@ let tableId: string, dishId: string;
 const MIN = 60_000;
 async function booking(offsetMin = 10, extra: Record<string, unknown> = {}) {
   const startAt = new Date(Date.now() + offsetMin * MIN);
+  // The database refuses overlapping bookings of one table, so each gets its own T1 (labels are unique).
+  await m.prisma.restaurantTable.update({ where: { id: tableId }, data: { label: `old-${tableId}` } });
+  tableId = (await m.prisma.restaurantTable.create({ data: { restaurantId: mine.id, label: "T1", capacity: 4 } })).id;
   return m.prisma.reservation.create({
     data: { customerId: diner.id, restaurantId: mine.id, tableId, partySize: 2, startAt, endAt: new Date(startAt.getTime() + 90 * MIN), ...extra },
   });
@@ -43,7 +40,7 @@ async function tokenOf(id: string) {
 const scan = (text: string, who = owner, where = mine) => m.checkin.lookupPass(text, "CAMERA", who, where.id);
 
 beforeAll(async () => {
-  execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" });
+  await useTestDatabase("checkin");
   m = {
     prisma: (await import("../src/lib/db")).prisma,
     checkin: await import("../src/lib/services/checkin"),
@@ -64,13 +61,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await m?.prisma.$disconnect();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe("QR check-in against a database", () => {
   it("uses the throwaway database", async () => {
-    const rows = await m.prisma.$queryRawUnsafe<{ file: string }[]>("PRAGMA database_list");
-    expect(rows[0].file).toContain("smartdine-test-");
+    const rows = await m.prisma.$queryRaw<{ db: string }[]>`SELECT current_database()::text AS db`;
+    expect(rows[0].db).toBe("checkin");
   });
 
   it("issues one stable pass and stores only its hash", async () => {

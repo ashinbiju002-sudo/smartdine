@@ -20,7 +20,7 @@ export default async function AdminRestaurantsPage({ searchParams }: Props) {
   const since = new Date(Date.now() - 30 * 86_400_000);
   const [list, counts, bookings30, cuisines] = await Promise.all([
     prisma.restaurant.findMany({
-      where: { ...(status !== "ALL" ? { status } : {}), ...(q ? { OR: [{ name: { contains: q } }, { area: { contains: q } }, { owner: { email: { contains: q } } }] } : {}) },
+      where: { ...(status !== "ALL" ? { status } : {}), ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { area: { contains: q, mode: "insensitive" } }, { owner: { email: { contains: q, mode: "insensitive" } } }] } : {}) },
       include: {
         owner: { select: { name: true, email: true } },
         _count: { select: { tables: true, menuItems: true, reports: { where: { status: "OPEN" } } } },

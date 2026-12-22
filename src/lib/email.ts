@@ -36,7 +36,8 @@ export function emailEnabled(): boolean {
 
 /** Absolute base URL for links in emails, e.g. http://192.168.1.20:3000 for a phone on the same Wi-Fi. */
 export function appUrl(path = ""): string {
-  const base = (process.env.APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL; // set by Vercel, without https://
+  const base = (process.env.APP_URL || (vercel ? `https://${vercel}` : "http://localhost:3000")).replace(/\/+$/, "");
   return `${base}${path}`;
 }
 

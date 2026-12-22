@@ -16,7 +16,8 @@ import { notify } from "../notify";
 import { fmtDateTime, fmtTime } from "../format";
 import { canReportLate, expectedArrival, lateHold, lateRequestError } from "../logic/lateness";
 import { BusinessError, fail, ok, type Result } from "../result";
-import { isWriteConflict, withLock } from "../lock";
+import { isWriteConflict, lockRow, withLock } from "../lock";
+import { inBackground } from "../background";
 import { logActivity } from "../activity";
 import { triggerRecovery } from "./recovery";
 import { sendBookingEmails } from "./bookingEmails";
@@ -36,6 +37,11 @@ const BUSY_MESSAGE = "Several people are booking right now. Please try again in 
 
 export function restaurantLockKey(restaurantId: string): string {
   return `restaurant:${restaurantId}`;
+}
+
+/** Taken with the restaurant's lock: a diner cannot book two overlapping tables at different restaurants. */
+export function customerLockKey(customerId: string): string {
+  return `customer:${customerId}`;
 }
 
 /** Short human-friendly booking reference shown on confirmations (derived from the id). */
@@ -160,8 +166,8 @@ export interface CreateReservationInput {
 
 /**
  * Creates a reservation inside a transaction. Availability is re-checked server-side at
- * write time (business rules 1-4); SQLite serialises writers, so two concurrent requests
- * cannot both pass the overlap check and insert.
+ * write time (business rules 1-4) while holding the restaurant's and the diner's locks, so two
+ * concurrent requests cannot both pass the overlap checks and insert.
  */
 export async function createReservation(input: CreateReservationInput): Promise<Result<Reservation>> {
   if (!Number.isInteger(input.partySize) || input.partySize < 1 || input.partySize > MAX_PARTY) {
@@ -171,7 +177,7 @@ export async function createReservation(input: CreateReservationInput): Promise<
   if (input.startAt.getTime() > Date.now() + 90 * 86_400_000) return fail("Bookings open up to 90 days ahead.");
 
   try {
-    const reservation = await withLock(restaurantLockKey(input.restaurantId), () => prisma.$transaction(async (tx) => {
+    const reservation = await withLock([restaurantLockKey(input.restaurantId), customerLockKey(input.customerId)], async (tx) => {
       const r = await tx.restaurant.findUnique({ where: { id: input.restaurantId }, include: { tables: true } });
       if (!r || r.status !== "APPROVED") throw new BusinessError("This restaurant is not accepting bookings.");
       if (!r.acceptingBookings) {
@@ -244,10 +250,10 @@ export async function createReservation(input: CreateReservationInput): Promise<
       );
       await logActivity(input.customerId, "RESERVATION_CREATE", "Reservation", created.id, `${r.name} · party ${input.partySize} · ${fmtDateTime(input.startAt)} · ${input.source ?? "DIRECT"}`, tx);
       return created;
-    }));
+    });
     // After commit, without holding up the response; email failures never affect the booking
     await ensurePass(reservation.id);
-    void sendBookingEmails(reservation.id);
+    inBackground(() => sendBookingEmails(reservation.id));
     return ok(reservation);
   } catch (err) {
     if (err instanceof BusinessError) return fail(err.message);
@@ -271,7 +277,8 @@ export async function modifyReservation(
   const target = await prisma.reservation.findUnique({ where: { id: reservationId }, select: { restaurantId: true, customerId: true } });
   if (!target || target.customerId !== customer.id) return fail("Reservation not found.");
   try {
-    const updated = await withLock(restaurantLockKey(target.restaurantId), () => prisma.$transaction(async (tx) => {
+    const updated = await withLock([restaurantLockKey(target.restaurantId), customerLockKey(customer.id)], async (tx) => {
+      await lockRow(tx, "Reservation", reservationId); // no check-in or cancellation can slip in between
       const res = await tx.reservation.findUnique({
         where: { id: reservationId },
         include: { restaurant: { include: { tables: true } } },
@@ -347,7 +354,7 @@ export async function modifyReservation(
       );
       await logActivity(customer.id, "RESERVATION_MODIFY", "Reservation", res.id, `${r.name} → party ${newPartySize} · ${fmtDateTime(newStartAt)}`, tx);
       return result;
-    }));
+    });
     await settlePayments(updated.id, "party size changed");
     return ok(updated);
   } catch (err) {
@@ -424,7 +431,8 @@ export async function reportRunningLate(reservationId: string, customer: User, n
   const target = await prisma.reservation.findUnique({ where: { id: reservationId }, select: { restaurantId: true, customerId: true } });
   if (!target || target.customerId !== customer.id) return fail("Reservation not found.");
   try {
-    const updated = await withLock(restaurantLockKey(target.restaurantId), () => prisma.$transaction(async (tx) => {
+    const updated = await withLock(restaurantLockKey(target.restaurantId), async (tx) => {
+      await lockRow(tx, "Reservation", reservationId);
       const res = await tx.reservation.findUnique({
         where: { id: reservationId },
         include: { restaurant: { include: { tables: true } }, table: true },
@@ -496,7 +504,7 @@ export async function reportRunningLate(reservationId: string, customer: User, n
       );
       await logActivity(customer.id, "RESERVATION_LATE", "Reservation", res.id, `${r.name} · +${newLateMin} min`, tx);
       return result;
-    }));
+    });
     return ok(updated);
   } catch (err) {
     if (err instanceof BusinessError) return fail(err.message);

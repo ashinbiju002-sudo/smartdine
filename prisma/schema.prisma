@@ -1,5 +1,5 @@
 // SmartDine data model (SRS section 7).
-// SQLite is used for local development. String columns hold enum-like values;
+// PostgreSQL (Supabase). Schema changes go through prisma/migrations. String columns hold enum-like values;
 // the allowed values are documented next to each field and enforced in src/lib.
 
 generator client {
@@ -7,8 +7,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("SUPABASE_DATABASE_URL") // transaction pooler, used by the app
+  directUrl = env("SUPABASE_DIRECT_URL") // session pooler, used by migrations
 }
 
 model User {
@@ -435,6 +436,15 @@ model Report {
   createdAt    DateTime    @default(now())
   reporter     User        @relation(fields: [reporterId], references: [id])
   restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+}
+
+/// Attempt counters for sign-in, sign-up, assistant and QR lookups (lib/rateLimit.ts). Keys are hashed.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
 }
 
 model Setting {

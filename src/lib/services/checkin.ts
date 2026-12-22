@@ -8,7 +8,7 @@ import { fmtDate, fmtDateTime, fmtTime } from "../format";
 import { checkInOpensAt, checkInState, hashQrToken, isQrToken, refSuffix, type CheckInState } from "../logic/checkin";
 import { lateLabel } from "../logic/lateness";
 import { notify } from "../notify";
-import { isLimited, recordFailure } from "../rateLimit";
+import { isLimited, recordAttempt } from "../rateLimit";
 import { fail, ok, type Result } from "../result";
 import { bookingRef } from "./reservations";
 import { paymentSummary } from "./payments";
@@ -121,7 +121,7 @@ async function record(restaurantId: string, reservationId: string | null, staffI
 /** Finds the booking behind a scanned code or a typed reference, for the staff member's own restaurant. */
 export async function lookupPass(input: string, method: ScanMethod, staff: User, restaurantId: string): Promise<ScanResult> {
   const key = `qr-lookup:${staff.id}`;
-  if (isLimited(key, MAX_FAILURES).limited) return { state: "RATE_LIMITED", booking: null, opensAt: null };
+  if ((await isLimited(key, MAX_FAILURES)).limited) return { state: "RATE_LIMITED", booking: null, opensAt: null };
 
   const text = input.trim().slice(0, 200);
   let found = null;
@@ -142,8 +142,8 @@ export async function lookupPass(input: string, method: ScanMethod, staff: User,
   const state = checkInState(found, restaurantId);
   const own = found && state !== "WRONG_RESTAURANT" ? found : null;
   if (!own) {
-    recordFailure(key, WINDOW_MS);
-    if (isLimited(key, MAX_FAILURES).limited) await record(restaurantId, null, staff.id, method, "RATE_LIMITED");
+    await recordAttempt(key, MAX_FAILURES, WINDOW_MS);
+    if ((await isLimited(key, MAX_FAILURES)).limited) await record(restaurantId, null, staff.id, method, "RATE_LIMITED");
   }
   await record(restaurantId, own?.id ?? null, staff.id, method, state);
   return {

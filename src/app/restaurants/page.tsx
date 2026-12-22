@@ -48,8 +48,8 @@ export default async function RestaurantsPage({ searchParams }: Props) {
 
   const where: Prisma.RestaurantWhereInput = {
     status: "APPROVED",
-    ...(q ? { OR: [{ name: { contains: q } }, { cuisines: { contains: q } }, { description: { contains: q } }, { area: { contains: q } }] } : {}),
-    ...(cuisine ? { cuisines: { contains: cuisine } } : {}),
+    ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { cuisines: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }, { area: { contains: q, mode: "insensitive" } }] } : {}),
+    ...(cuisine ? { cuisines: { contains: cuisine, mode: "insensitive" } } : {}),
     ...(area ? { area } : {}),
     ...(maxCost ? { avgCostPerPerson: { lte: maxCost } } : {}),
     ...(minRating ? { rating: { gte: minRating } } : {}),
