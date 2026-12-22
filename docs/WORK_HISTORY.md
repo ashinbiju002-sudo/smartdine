@@ -581,3 +581,87 @@ All on copies of `dev.db` in the scratchpad; the real database was not touched.
 - The table-taken, no-free-table path of `reportRunningLate` was not exercised end to end.
 - The production build was not run this session.
 - The dev server is stopped.
+
+---
+
+## Session 8 - 2026-12-21 to 2026-12-22: redesign, QR check-in, Supabase and Vercel
+
+Summarised from the commit messages.
+
+### What was built
+- **Repository and design** (`dc9f150`, `407a6b1`): first commit, with the Warm Cream + Terracotta theme. A "Table confirmed" preloader plays once per browser session.
+- **QR check-in and QA fixes** (`7a35fd2`):
+  - QR booking passes, and a partner scanner with explicit check-in.
+  - UI upgrade across home, explore, restaurant, dashboard and partner pages.
+  - Fixes to payment recovery, rescheduled pre-orders, waitlist offers, impossible dates and double submissions.
+  - Tighter rate limits on login, sign-up and the assistant. Surplus deals are capped at 5 portions per customer.
+  - The deposit rate is fixed on each reservation when it is booked.
+- **SQLite to Supabase PostgreSQL** (`6c3276d`):
+  - Migrations replace `prisma db push`. A database constraint refuses overlapping table bookings, and row level security is on for every table.
+  - Locks and rate limits moved into the database, so they hold across server instances.
+  - The data was copied with a one-time, verified script after a backup. Database tests use a throwaway local PostgreSQL.
+- **Vercel**: the site runs at https://smartdine-three.vercel.app and deploys from `main`.
+- **Demo accounts** (`1adbadf`): removed from the login page, and their passwords changed in the live database. The passwords in the README are the seed defaults and do not work there.
+
+---
+
+## Session 9 - 2026-12-22: partner onboarding and business verification
+
+### Requests
+1. Add partner onboarding and business verification, from a written brief.
+2. Keep the 6 listed restaurants, skip SMS, and apply the new process to new restaurants.
+3. Deploy it, then make it work without Gmail.
+
+### Decisions (made with the project owner)
+| Topic | Decision | Reason |
+|---|---|---|
+| Existing restaurants | The 6 approved ones stay listed without the badge until they apply and are approved | Owner asked to keep them; the brief forbids verifying them automatically |
+| Mobile numbers | Not verified; shown as "Not verified by SMS" | Owner chose to skip SMS; the brief forbids simulated codes |
+| Email code | Required only when SMTP is configured. Without it the address stays "Not verified" and administrators are told to call before approving | Owner does not want to set up Gmail |
+| Identity documents | Aadhaar is not asked for, and applicants are told not to upload it | Brief: no unnecessary identity documents |
+| Expiring documents | Reminders only, no automatic suspension | An administrator should make that decision |
+
+### What was built
+**Database** (`prisma/migrations/20261222120000_partner_verification`, additive only)
+- New tables: `PartnerApplication`, `PartnerDocument`, `VerificationEvent`, `ContactCode`, `RestaurantPhoto`, all with row level security.
+- New columns: `User.emailVerifiedAt`, `Restaurant.verifiedAt`, `Restaurant.listedBeforeVerification`, and a `DRAFT` restaurant status.
+- The database refuses a badge on an unapproved restaurant, and refuses to edit or delete history events.
+
+**Restaurants**
+- `/register/partner`, then `/partner/onboarding`: contact, restaurant details (map, hours, photos), documents and review. Progress is saved and can be finished later.
+- `/partner/verification`: status, timeline, documents and the reviewer's reasons.
+- Until approval a restaurant can prepare tables and menus only. Listing, bookings, payments and QR check-in are refused on the server.
+
+**Administrators**
+- `/admin/verification`: search, filters, document viewer, possible duplicates and history.
+- Actions: approve, request information, reject, suspend, revoke. A reinstated restaurant goes back to review, never straight to verified.
+
+**Diners**
+- The SmartDine Verified badge on cards, restaurant pages and reservations, with a note that it is not a government certification or a food guarantee.
+
+**Files and upkeep**
+- Documents are in a private Supabase bucket. Links last 60 seconds and are given only to the applicant and administrators. Uploads are checked by content, images are re-encoded, and PDFs with scripts or passwords are refused (4 MB limit).
+- `/api/cron/verification` runs daily: expiry reminders at 30, 7 and 0 days, and deletion of old files.
+- Draft `/partner-terms` and `/privacy` pages. ESLint added (`npm run lint`).
+
+### Issues found and fixed
+- **Links and form redirects stalled at random in production builds**, on older pages too. With the two route-level `loading.tsx` files removed, 178 of 178 repeated clicks and submissions worked. Do not add them back without repeating that check on a production build.
+- After a form redirect the content is missing for about one frame (12 to 27 ms on a quiet server, up to 171 ms on a busy one). It always came back, so it was left alone.
+- Restaurant addresses showed the area after the PIN code.
+
+### Tests and verification
+- 279 of 279 tests pass, types are clean, the production build passes, and lint has 0 errors (1 older warning in `Floor3D.tsx`).
+- The whole process, from sign-up to approval and suspension, passed in a browser on a local copy, with email on and with email off.
+- Real Supabase Storage was checked with a throwaway file: the link worked, expired, and the file could not be opened without one.
+- The migration was rehearsed locally first. After running it on the live database, records were compared with a fresh backup: nothing missing or changed.
+
+### Deployment
+- `ea52236` (the feature) and `2659576` (applying without an email code) are live.
+- Added in Vercel, Production only: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, and the `SMTP_` settings except the password, so email is off.
+
+### Open items
+- No application has been submitted on the live site yet.
+- The partner terms and privacy pages are drafts and need a proper review.
+- Uploaded files are not virus-scanned.
+- With email off, updates appear only inside the app.
+- Biryani Junction is still pending and has to apply.
