@@ -23,6 +23,7 @@ async function offerNext(reservationId: string): Promise<void> {
     include: { table: true, restaurant: true },
   });
   if (!res || res.status !== "CANCELLED" || res.startAt <= new Date()) return;
+  if (res.restaurant.status !== "APPROVED") return; // no new guests for a hidden restaurant
 
   const offers = await prisma.cancellationOffer.findMany({ where: { reservationId } });
   if (offers.some((o) => o.status === "PENDING" || o.status === "ACCEPTED")) return;

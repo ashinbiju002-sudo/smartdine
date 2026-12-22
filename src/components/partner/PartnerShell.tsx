@@ -7,7 +7,7 @@ import { timeAgo } from "@/lib/format";
 import { operatingStatus } from "@/lib/partner/status";
 import { kitchenOrderWindow, startOfDay } from "@/lib/logic/time";
 import { Icon, LogoMark } from "../Icon";
-import { initials } from "../ui";
+import { initials, VerifiedBadge } from "../ui";
 import { CollapseButton, MenuToggle, PartnerFrame, Popover } from "./PartnerFrame";
 import { Crumbs, PartnerNav, type PtNavGroup } from "./PartnerNav";
 import { openQueueWhere } from "@/lib/services/queue";
@@ -18,7 +18,7 @@ export async function PartnerShell({ user, collapsed, children }: { user: User; 
   const r = await prisma.restaurant.findFirst({
     where: { ownerId: user.id },
     orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, status: true, acceptingBookings: true, openTime: true, closeTime: true, imageUrl: true, area: true },
+    select: { id: true, name: true, status: true, acceptingBookings: true, openTime: true, closeTime: true, imageUrl: true, area: true, verifiedAt: true },
   });
   const dayEnd = new Date(startOfDay(now).getTime() + 86_400_000);
   const [toArrive, queue, kitchen, unreplied, liveDeals, notes, unread] = await Promise.all([
@@ -63,12 +63,13 @@ export async function PartnerShell({ user, collapsed, children }: { user: User; 
         {
           label: "Preferences",
           items: [
+            { href: "/partner/verification", label: "Verification", icon: "shield" },
             { href: "/partner/settings", label: "Settings", icon: "settings" },
             { href: "/partner/help", label: "Help & Support", icon: "help" },
           ],
         },
       ]
-    : [{ label: "Get started", items: [{ href: "/partner/onboarding", label: "Register restaurant", icon: "store" }] }];
+    : [{ label: "Get started", items: [{ href: "/partner/onboarding", label: "Register restaurant", icon: "store" }, { href: "/partner/verification", label: "Application status", icon: "shield" }] }];
 
   const op = r ? operatingStatus(r, now) : null;
   const firstName = user.name.split(" ")[0];
@@ -98,6 +99,7 @@ export async function PartnerShell({ user, collapsed, children }: { user: User; 
               {op?.label}
               {r.area ? ` · ${r.area}` : ""}
             </span>
+            <VerifiedBadge r={r} />
           </span>
         </div>
       ) : null}

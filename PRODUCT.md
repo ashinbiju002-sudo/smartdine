@@ -38,11 +38,11 @@ What sets it apart is honesty about data. Every estimate is labelled with its ba
 
 ## Capabilities and Constraints
 
-- Stack: Next.js 15 (App Router, server components and actions), React 19, Prisma with SQLite, zod. Avoids new dependencies.
-- Roles: `CUSTOMER`, `PARTNER`, `ADMIN`, checked on the server. Partner restaurants start `PENDING`; only `APPROVED` ones are listed or bookable.
+- Stack: Next.js 15 (App Router, server components and actions), React 19, Prisma with PostgreSQL on Supabase, zod. Avoids new dependencies.
+- Roles: `CUSTOMER`, `PARTNER`, `ADMIN`, checked on the server. Partner restaurants start `DRAFT`, then `PENDING` once submitted; only `APPROVED` ones are listed or bookable. The SmartDine Verified badge appears only after an administrator approves the documents, and is not a government certification or food guarantee.
 - Ten business rules from the SRS are enforced in code (see README): no overlapping table bookings, capacity matches party, server re-check before confirming, labelled estimates, confirmation before group orders and splits, deals that can't oversell, cancellation offers that expire and re-check availability, and AI that doesn't invent operational data.
 - AI is optional (Gemini). Every AI feature has a deterministic fallback, and replies say which mode answered.
-- Payments: Razorpay (test mode by default) after booking, for a per-guest deposit set by the restaurant plus pre-orders; refunds follow cancellations, no-shows and cancelled pre-orders. Out of scope: POS integration, maps, push notifications (in-app only), real crowd sensing, medical-grade allergy assurance, multi-city scale.
+- Payments: Razorpay (test mode by default) after booking, for a per-guest deposit set by the restaurant plus pre-orders; refunds follow cancellations, no-shows and cancelled pre-orders. Out of scope: POS integration, maps beyond setting a restaurant's location, SMS, push notifications (in-app only), real crowd sensing, medical-grade allergy assurance, multi-city scale.
 - Times use the server's local timezone. Currency is INR; locale `en-IN`.
 - Terminology in use: Autopilot, Dining assistant, surplus deals, group dining, pre-order, slots, covers, partner, floor plan.
 

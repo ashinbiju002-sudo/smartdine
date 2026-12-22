@@ -15,7 +15,7 @@ const GROUPS: Record<string, { label: string; prefix: string[] }> = {
   all: { label: "All", prefix: [] },
   auth: { label: "Sign-ins", prefix: ["AUTH_"] },
   security: { label: "Security", prefix: ["AUTH_LOGIN_FAILED", "AUTH_LOGIN_BLOCKED", "USER_ROLE", "USER_STATUS"] },
-  restaurants: { label: "Listings", prefix: ["RESTAURANT_"] },
+  restaurants: { label: "Listings", prefix: ["RESTAURANT_", "VERIFICATION_"] },
   reservations: { label: "Reservations", prefix: ["RESERVATION_"] },
   admin: { label: "Admin & settings", prefix: ["USER_", "REPORT_", "SETTINGS_", "REVIEW_"] },
 };
@@ -26,6 +26,7 @@ const TONE: Record<string, string> = {
   USER_ROLE: "badge-blue",
   USER_STATUS: "badge-red",
   RESTAURANT_STATUS: "badge-gold",
+  VERIFICATION_DECISION: "badge-gold",
 };
 
 export default async function AdminActivityPage({ searchParams }: Props) {

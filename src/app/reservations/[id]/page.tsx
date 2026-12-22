@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { COURSE_LABELS, DIET_LABELS, fmtDateTime, fmtTime, inr, sp } from "@/lib/format";
+import { COURSE_LABELS, DIET_LABELS, fmtDateTime, fmtTime, fullAddress, inr, sp } from "@/lib/format";
 import { assessDish } from "@/lib/logic/allergens";
 import { COURSE_ORDER } from "@/lib/logic/timePlanner";
 import { addMinutes, minutesBetween, toDateInput, toTimeInput } from "@/lib/logic/time";
@@ -15,7 +15,7 @@ import {
   modifyReservationAction,
   preorderAction,
 } from "@/app/actions/customer";
-import { AllergyCaveat, DietMark, Estimate, Flash, StatusBadge } from "@/components/ui";
+import { AllergyCaveat, DietMark, Estimate, Flash, StatusBadge, VerifiedBadge } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { PrintButton } from "@/components/PrintButton";
@@ -101,8 +101,9 @@ export default async function ReservationPage({ params, searchParams }: Props) {
                 )}
               </div>
               <h1 style={{ color: "#fff", margin: "6px 0 2px" }}>{r.name}</h1>
+              <VerifiedBadge r={r} />
               <small style={{ color: "var(--muted)" }}>
-                {r.address.includes(r.area) ? r.address : `${r.address}, ${r.area}`}
+                {fullAddress(r)}
               </small>
             </div>
             <div className="t-ref">
@@ -161,7 +162,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
                 info={{
                   ref: bookingRef(res.id),
                   restaurant: r.name,
-                  address: r.address.includes(r.area) ? r.address : `${r.address}, ${r.area}`,
+                  address: fullAddress(r),
                   guest: user.name,
                   date: res.startAt.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
                   time: fmtTime(res.startAt),

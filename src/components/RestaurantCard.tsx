@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Restaurant } from "@prisma/client";
 import { inr, priceLevel } from "@/lib/format";
 import { Icon } from "./Icon";
-import { Cover, RatingPill } from "./ui";
+import { Cover, RatingPill, VerifiedBadge } from "./ui";
 import { FavoriteButton } from "./FavoriteButton";
 
 export function RestaurantCard({
@@ -54,6 +54,7 @@ export function RestaurantCard({
         <h3>
           <Link href={href}>{r.name}</Link>
         </h3>
+        <VerifiedBadge r={r} />
         <div className="r-meta">
           <span>{r.cuisines}</span>
         </div>

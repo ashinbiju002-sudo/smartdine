@@ -1,3 +1,4 @@
+import { fullAddress } from "@/lib/format";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -31,7 +32,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     `DTSTART:${icsDate(res.startAt)}`,
     `DTEND:${icsDate(res.endAt)}`,
     `SUMMARY:${esc(`Table at ${res.restaurant.name}`)}`,
-    `LOCATION:${esc(`${res.restaurant.address}, ${res.restaurant.area}`)}`,
+    `LOCATION:${esc(fullAddress(res.restaurant))}`,
     `DESCRIPTION:${esc(`Booking ${ref} · party of ${res.partySize} · table ${res.table.label}`)}`,
     `STATUS:${res.status === "CANCELLED" ? "CANCELLED" : "CONFIRMED"}`,
     "BEGIN:VALARM",

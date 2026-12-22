@@ -3,9 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { inr, sp, timeAgo } from "@/lib/format";
 import { parseRange, platformAnalytics } from "@/lib/services/analytics";
-import { setRestaurantStatusAction } from "@/app/actions/admin";
 import { BarChart, LineChart, RankBars } from "@/components/charts";
-import { ConfirmButton } from "@/components/ConfirmButton";
 import { Icon } from "@/components/Icon";
 import { KpiTile } from "@/components/KpiTile";
 import { Alert, Flash, PageHeader, Stat } from "@/components/ui";
@@ -21,7 +19,7 @@ export default async function AdminPage({ searchParams }: Props) {
   const [a, users, pending, openReports, restaurants, recent, upcomingCount] = await Promise.all([
     platformAnalytics(range),
     prisma.user.groupBy({ by: ["role", "status"], _count: { _all: true } }),
-    prisma.restaurant.findMany({ where: { status: "PENDING" }, include: { owner: { select: { name: true } }, _count: { select: { tables: true, menuItems: true } } }, orderBy: { createdAt: "asc" } }),
+    prisma.partnerApplication.findMany({ where: { status: { in: ["PENDING", "UNDER_REVIEW"] } }, include: { owner: { select: { name: true } }, _count: { select: { documents: { where: { removedAt: null } } } } }, orderBy: { submittedAt: "asc" } }),
     prisma.report.count({ where: { status: "OPEN" } }),
     prisma.restaurant.groupBy({ by: ["status"], _count: { _all: true } }),
     prisma.activityLog.findMany({ include: { actor: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 8 }),
@@ -64,7 +62,7 @@ export default async function AdminPage({ searchParams }: Props) {
             </span>
             <span className="row-tight">
               {pending.length ? (
-                <Link href="/admin/restaurants?status=PENDING" className="btn btn-sm">
+                <Link href="/admin/verification" className="btn btn-sm">
                   Review applications
                 </Link>
               ) : null}
@@ -159,7 +157,7 @@ export default async function AdminPage({ searchParams }: Props) {
         <section className="card">
           <div className="section-title">
             <h2>Pending applications</h2>
-            <Link href="/admin/restaurants?status=PENDING">All</Link>
+            <Link href="/admin/verification">All</Link>
           </div>
           {pending.length === 0 ? (
             <p className="muted" style={{ margin: 0 }}>
@@ -170,21 +168,16 @@ export default async function AdminPage({ searchParams }: Props) {
               {pending.slice(0, 4).map((r) => (
                 <li key={r.id} className="row-between">
                   <div>
-                    <Link href={`/restaurants/${r.id}`}>
+                    <Link href={`/admin/verification/${r.id}`}>
                       <strong>{r.name}</strong>
                     </Link>
                     <small style={{ display: "block" }}>
-                      {r.owner.name} · {r.area} · {r._count.tables} tables · {r._count.menuItems} dishes · {timeAgo(r.createdAt)}
+                      {r.owner.name} · {r.area} · {r._count.documents} documents · {r.status === "PENDING" ? "submitted" : "under review, submitted"} {timeAgo(r.submittedAt ?? r.createdAt)}
                     </small>
                   </div>
-                  <form action={setRestaurantStatusAction}>
-                    <input type="hidden" name="restaurantId" value={r.id} />
-                    <input type="hidden" name="status" value="APPROVED" />
-                    <input type="hidden" name="back" value="/admin" />
-                    <ConfirmButton className="btn btn-gold btn-sm" message={`Approve ${r.name} and list it for bookings?`}>
-                      Approve
-                    </ConfirmButton>
-                  </form>
+                  <Link href={`/admin/verification/${r.id}`} className="btn btn-ghost btn-sm">
+                    Review
+                  </Link>
                 </li>
               ))}
             </ul>

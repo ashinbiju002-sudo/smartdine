@@ -37,6 +37,7 @@ export async function createOrderTx(
   if (lines.some((l) => !Number.isInteger(l.quantity) || l.quantity > 20)) throw new BusinessError("Invalid quantity.");
 
   const restaurant = await tx.restaurant.findUniqueOrThrow({ where: { id: opts.restaurantId } });
+  if (restaurant.status !== "APPROVED") throw new BusinessError("This restaurant is not taking pre-orders right now.");
   const items = await tx.menuItem.findMany({
     where: { id: { in: lines.map((l) => l.menuItemId) }, restaurantId: opts.restaurantId },
   });

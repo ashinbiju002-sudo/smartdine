@@ -3,5 +3,11 @@
   "framework": "nextjs",
   "regions": [
     "fra1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/verification",
+      "schedule": "30 3 * * *"
+    }
   ]
 }

@@ -20,7 +20,7 @@ export function operatingStatus(
   now = new Date(),
 ): OperatingStatus {
   if (r.status !== "APPROVED") {
-    return { state: "unlisted", label: r.status === "PENDING" ? "Pending approval" : "Not listed", detail: "Diners cannot book yet" };
+    return { state: "unlisted", label: r.status === "PENDING" ? "Pending approval" : r.status === "DRAFT" ? "Draft" : r.status === "SUSPENDED" ? "Suspended" : "Not listed", detail: "Diners cannot book yet" };
   }
   const open = parseHM(r.openTime);
   const close = parseHM(r.closeTime);

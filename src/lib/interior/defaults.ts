@@ -176,11 +176,10 @@ export function defaultInterior(restaurantId: string, tables: DefaultTable[], ro
     const c = catalog(type);
     objects.push({ id, type, x, z, rot: 0, w: c.size.w, d: c.size.d, h: c.size.h, color: c.color, ...(c.material ? { material: c.material } : {}), ...extra });
   };
-  // Against a wall, facing into the room: back wall (z = 0), left (x = 0), right (x = width), front.
+  // Against a wall, facing into the room: back wall (z = 0), left (x = 0).
   const inner = 0.1;
   const onBack = (d: number) => inner + d / 2 + 0.04;
   const onLeft = (d: number) => inner + d / 2 + 0.04;
-  const onRight = (d: number) => width - inner - d / 2 - 0.04;
 
   // Entrance on the front wall, left or right of centre depending on the restaurant.
   const entranceSide = pick("door", 2) ? 1 : -1;

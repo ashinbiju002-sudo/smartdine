@@ -39,8 +39,10 @@ export function SiteFooter() {
           <div>
             <h4>For restaurants</h4>
             <ul>
-              <li><Link href="/register?role=PARTNER">List your restaurant</Link></li>
+              <li><Link href="/register/partner">List your restaurant</Link></li>
               <li><Link href="/partner">Partner dashboard</Link></li>
+              <li><Link href="/partner-terms">Partner terms</Link></li>
+              <li><Link href="/privacy">Privacy policy</Link></li>
               <li><Link href="/login">Sign in</Link></li>
             </ul>
           </div>

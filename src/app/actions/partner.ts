@@ -4,7 +4,7 @@ import { ACTIVE_STATUSES } from "@/lib/logic/status";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requirePartner, requireUser } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { withMessage } from "@/lib/format";
 import { ALLERGENS } from "@/lib/logic/allergens";
 import { combineDateTime, parseHM, toDateInput } from "@/lib/logic/time";
@@ -14,6 +14,7 @@ import { fail, type Result } from "@/lib/result";
 import { staffQueueAction } from "@/lib/services/queue";
 import { updateServingTask } from "@/lib/services/orders";
 import { notifyDealSubscribers } from "@/lib/services/deals";
+import { recordDetailsChange } from "@/lib/services/verification";
 import { notify } from "@/lib/notify";
 import { safeImageUrl, safePath } from "@/lib/safe";
 import { logActivity } from "@/lib/activity";
@@ -83,19 +84,6 @@ function parseRestaurant(fd: FormData) {
   } as const;
 }
 
-export async function onboardRestaurantAction(fd: FormData) {
-  const user = await requireUser(["PARTNER"]);
-  const existing = await prisma.restaurant.findFirst({ where: { ownerId: user.id } });
-  if (existing) redirect("/partner");
-  const p = parseRestaurant(fd);
-  if ("error" in p) redirect(withMessage("/partner/onboarding", "error", p.error ?? "Invalid details"));
-  await prisma.restaurant.create({ data: { ...p.data, ownerId: user.id, status: "PENDING" } });
-  const admins = await prisma.user.findMany({ where: { role: "ADMIN" } });
-  for (const a of admins) await notify(a.id, "ACCOUNT", "New partner application", `${p.data.name} submitted details for review.`, "/admin/restaurants");
-  await logActivity(user.id, "RESTAURANT_SUBMITTED", "Restaurant", null, p.data.name);
-  redirect(withMessage("/partner", "ok", "Submitted for admin review. You can set up tables and menu meanwhile."));
-}
-
 export async function updateRestaurantAction(fd: FormData) {
   const { user, restaurant } = await requirePartner();
   const p = parseRestaurant(fd);
@@ -104,6 +92,8 @@ export async function updateRestaurantAction(fd: FormData) {
   if (imageUrl === null) redirect(withMessage("/partner/settings", "error", "Photo must be an https:// image URL or a /images/... path."));
   await prisma.restaurant.update({ where: { id: restaurant.id }, data: { ...p.data, imageUrl } });
   await logActivity(user.id, "RESTAURANT_UPDATED", "Restaurant", restaurant.id, "profile updated");
+  const changes = (["name", "address", "area"] as const).filter((k) => p.data[k] !== restaurant[k]).map((k) => `${k} changed from "${restaurant[k]}" to "${p.data[k]}"`);
+  if (changes.length) await recordDetailsChange(user, restaurant.id, changes.join("; "));
   redirect(withMessage("/partner/settings", "ok", "Restaurant profile updated."));
 }
 
@@ -316,7 +306,7 @@ export async function servingOverrideAction(fd: FormData) {
 
 export async function createDealAction(fd: FormData) {
   const { restaurant } = await requirePartner();
-  if (restaurant.status !== "APPROVED") redirect(withMessage("/partner/deals", "error", "Deals can be published after admin approval."));
+  if (restaurant.status !== "APPROVED") redirect(withMessage("/partner/deals", "error", "Deals can be published after your restaurant is approved."));
   if (str(fd, "safety") !== "on") redirect(withMessage("/partner/deals", "error", "Confirm food safety, storage and sale eligibility first."));
   const today = toDateInput(new Date());
   const pickupStart = combineDateTime(today, str(fd, "pickupStart"));
@@ -540,6 +530,8 @@ export async function checkInReservationAction(fd: FormData) {
       ? "This guest is already checked in."
       : r.state === "TOO_EARLY"
         ? `Check-in opens ${r.opensAt}.`
+        : r.state === "NOT_VERIFIED"
+          ? "Check-in works once your restaurant is approved. You can still seat the guest."
         : "This booking can no longer be checked in.";
   redirect(withMessage(back(fd, "/partner"), r.done ? "ok" : "error", message));
 }

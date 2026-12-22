@@ -14,7 +14,7 @@ import { bookingRef } from "./reservations";
 import { paymentSummary } from "./payments";
 
 export type ScanMethod = "CAMERA" | "IMAGE" | "MANUAL";
-export type ScanState = CheckInState | "RATE_LIMITED";
+export type ScanState = CheckInState | "RATE_LIMITED" | "NOT_VERIFIED";
 
 const MAX_FAILURES = 20;
 const WINDOW_MS = 5 * 60_000;
@@ -110,6 +110,11 @@ async function bookingFor(id: string, restaurantId: string): Promise<ScanBooking
   };
 }
 
+/** QR check-in is for listed restaurants only: not for drafts, rejected or suspended ones. */
+async function mayCheckIn(restaurantId: string): Promise<boolean> {
+  return (await prisma.restaurant.count({ where: { id: restaurantId, status: "APPROVED" } })) > 0;
+}
+
 async function record(restaurantId: string, reservationId: string | null, staffId: string, method: ScanMethod, result: string): Promise<void> {
   try {
     await prisma.checkInEvent.create({ data: { restaurantId, reservationId, staffId, method, result } });
@@ -120,6 +125,7 @@ async function record(restaurantId: string, reservationId: string | null, staffI
 
 /** Finds the booking behind a scanned code or a typed reference, for the staff member's own restaurant. */
 export async function lookupPass(input: string, method: ScanMethod, staff: User, restaurantId: string): Promise<ScanResult> {
+  if (!(await mayCheckIn(restaurantId))) return { state: "NOT_VERIFIED", booking: null, opensAt: null };
   const key = `qr-lookup:${staff.id}`;
   if ((await isLimited(key, MAX_FAILURES)).limited) return { state: "RATE_LIMITED", booking: null, opensAt: null };
 
@@ -166,8 +172,9 @@ export async function confirmCheckIn(
   const res = await prisma.reservation.findUnique({ where: { id: reservationId }, include: { restaurant: { select: { name: true } }, table: { select: { label: true } } } });
   // Another restaurant's id gets the same answer as an unknown one.
   if (!res || res.restaurantId !== restaurantId) return { state: "INVALID", booking: null, opensAt: null, done: false };
+  if (!(await mayCheckIn(restaurantId))) return { state: "NOT_VERIFIED", booking: null, opensAt: null, done: false };
   const now = new Date();
-  let state = checkInState(res, restaurantId, now);
+  let state: ScanState = checkInState(res, restaurantId, now);
   let done = false;
   if (state === "VALID") {
     done = await prisma.$transaction(async (tx) => {

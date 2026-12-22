@@ -48,7 +48,7 @@ async function state(reservationId: string) {
   const res = await prisma.reservation.findUnique({
     where: { id: reservationId },
     include: {
-      restaurant: { select: { id: true, name: true, ownerId: true } },
+      restaurant: { select: { id: true, name: true, ownerId: true, status: true } },
       orders: { where: { status: { not: "CANCELLED" } }, select: { total: true } },
       payments: { orderBy: { createdAt: "asc" } },
     },
@@ -91,6 +91,8 @@ export async function startCheckout(reservationId: string, customer: User): Prom
   if (!keyId) return fail("Online payment is not set up on this server yet. You can pay at the restaurant.");
   let s = await state(reservationId);
   if (!s || s.res.customerId !== customer.id) return fail("Reservation not found.");
+  // Only starting a payment is refused. One already made is still recorded, and refunds always run.
+  if (s.res.restaurant.status !== "APPROVED") return fail("This restaurant cannot take online payments right now.");
   // An earlier payment may have gone through without the browser coming back: never charge twice.
   try {
     if ((await reconcile(reservationId)) > 0) {

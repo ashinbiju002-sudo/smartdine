@@ -2,7 +2,8 @@ const isDev = process.env.NODE_ENV !== "production";
 
 // Content Security Policy. Next.js inlines small bootstrap scripts, so 'unsafe-inline' is
 // required for scripts without a nonce setup; 'unsafe-eval' and ws: are needed only by the
-// dev server's hot reload. Images may come from this site or any https host (partner covers).
+// dev server's hot reload. Images may come from this site or any https host (partner covers, OpenStreetMap tiles,
+// restaurant photos and short-lived links to private documents).
 // Razorpay Checkout loads its script from checkout.razorpay.com and runs in an api.razorpay.com frame.
 const csp = [
   "default-src 'self'",

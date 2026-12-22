@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { COURSE_LABELS, SPICE_LABELS, fmtDateTime, fmtHM, fmtTime, inr, priceLevel, sp, timeAgo } from "@/lib/format";
+import { COURSE_LABELS, SPICE_LABELS, fmtDateTime, fmtHM, fmtTime, fullAddress, inr, priceLevel, sp, timeAgo } from "@/lib/format";
 import { ALLERGEN_LABELS, assessDish } from "@/lib/logic/allergens";
 import { COURSE_ORDER, planForTime } from "@/lib/logic/timePlanner";
 import { evaluateBaseline, forecastDay } from "@/lib/logic/crowd";
@@ -21,9 +21,10 @@ import { BookingWidget, type WidgetSlot } from "@/components/BookingWidget";
 import { loadInterior } from "@/lib/interior/load";
 import { BarChart } from "@/components/charts";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { isVerified } from "@/lib/logic/verification";
 import { Icon } from "@/components/Icon";
 import { RestaurantCard } from "@/components/RestaurantCard";
-import { Alert, AllergyCaveat, Cover, DietMark, Empty, Estimate, Flash, RatingPill, Stars, initials } from "@/components/ui";
+import { Alert, AllergyCaveat, Cover, DietMark, Empty, Estimate, Flash, RatingPill, Stars, initials, VerifiedBadge } from "@/components/ui";
 import { openQueueWhere } from "@/lib/services/queue";
 import { StickyBookBar } from "@/components/StickyBookBar";
 
@@ -49,6 +50,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
       tables: true,
       categories: { orderBy: { sortOrder: "asc" } },
       menuItems: { include: { ingredients: true }, orderBy: [{ price: "asc" }] },
+      photos: { orderBy: { createdAt: "asc" }, take: 6 },
       reviews: { include: { customer: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 12 },
       deals: { where: { active: true, safetyConfirmed: true, expiresAt: { gt: new Date() } } },
     },
@@ -144,7 +146,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
       <Flash ok={sp(query, "ok")} error={sp(query, "error")} />
       {r.status !== "APPROVED" ? (
         <Alert tone="warn">
-          This listing is <strong>{r.status.toLowerCase()}</strong> and is not visible to diners or bookable.
+          This listing is <strong>{r.status === "DRAFT" ? "a draft" : r.status.toLowerCase()}</strong> and is not visible to diners or bookable.
         </Alert>
       ) : null}
 
@@ -166,6 +168,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
           <div>
             <div className="row-tight" style={{ marginBottom: 10 }}>
               <RatingPill rating={r.rating} count={r.ratingCount} />
+              <VerifiedBadge r={r} />
               {r.ratingCount ? <span style={{ fontSize: "0.88rem", color: "#e9e3d8" }}>{r.ratingCount} ratings</span> : null}
               {!r.acceptingBookings ? (
                 <span className="badge badge-solid">
@@ -582,6 +585,16 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
           {/* Info */}
           <section className="card" id="info" style={{ scrollMarginTop: 130 }}>
             <h2>Good to know</h2>
+            {r.photos.length > 1 ? (
+              <ul className="vf-photos" style={{ marginBottom: 20 }}>
+                {r.photos.map((p, i) => (
+                  <li key={p.id}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.url} alt={`${r.name}, photo ${i + 1}`} loading="lazy" />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <div className="info-grid">
               <div className="info-tile">
                 <Icon name="clock" />
@@ -615,8 +628,11 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
               </div>
             </div>
             <p className="row-tight" style={{ marginTop: 14, marginBottom: 0 }}>
-              <Icon name="pin" width={16} height={16} style={{ color: "var(--ink-2)" }} /> {r.address}, {r.area}
+              <Icon name="pin" width={16} height={16} style={{ color: "var(--ink-2)" }} /> {fullAddress(r)}
             </p>
+            {isVerified(r) ? (
+              <p className="hint">SmartDine Verified means our team checked the business details this restaurant gave us. It is not a government certification or a guarantee of food quality or safety.</p>
+            ) : null}
             <p className="hint">
               Taxes {Math.round(r.taxRate * 100)}%{r.serviceRate ? ` · service charge ${Math.round(r.serviceRate * 100)}%` : " · no service charge"}.
             </p>

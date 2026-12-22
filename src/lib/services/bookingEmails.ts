@@ -1,6 +1,6 @@
 import { prisma } from "../db";
 import { appUrl, escapeHtml, sendEmail } from "../email";
-import { fmtDateTime } from "../format";
+import { fmtDateTime, fullAddress } from "../format";
 
 /**
  * Booking emails: a confirmation to the diner and a new-reservation notice to the restaurant owner.
@@ -20,11 +20,11 @@ export async function sendBookingEmails(reservationId: string): Promise<void> {
     if (!res) return;
     const r = res.restaurant;
     const when = fmtDateTime(res.startAt);
-    const where = [r.address, r.area].filter(Boolean).join(", ");
+    const where = fullAddress(r);
     const party = `${res.partySize} ${res.partySize === 1 ? "guest" : "guests"}`;
 
     const diner = sendEmail(
-      render({
+      renderEmail({
         to: res.customer.email,
         subject: `Booking confirmed: ${r.name}, ${when}`,
         greeting: `Hi ${res.customer.name.split(" ")[0]},`,
@@ -43,7 +43,7 @@ export async function sendBookingEmails(reservationId: string): Promise<void> {
     );
 
     const partner = sendEmail(
-      render({
+      renderEmail({
         to: r.owner.email,
         subject: `New reservation: party of ${res.partySize}, ${when}`,
         greeting: `Hi ${r.owner.name.split(" ")[0]},`,
@@ -83,7 +83,8 @@ type Content = {
   cta: { label: string; href: string };
 };
 
-function render(c: Content) {
+/** SmartDine's plain email layout, as text and HTML. Values are escaped. */
+export function renderEmail(c: Content) {
   const text = [
     c.greeting,
     "",

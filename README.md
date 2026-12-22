@@ -39,7 +39,9 @@ analytics, peak-hour heatmaps and recommendations have data. All of it is fictio
 - **Restaurants:** day-by-day reservations, a drag-and-drop floor plan, menu and pricing (with bulk price changes),
   kitchen timing, customers, analytics (revenue, covers, peak hours, 7-day outlook, CSV export), review replies, and
   pausing online bookings.
-- **Admins:** platform KPIs and charts, listing approval, users and roles, reservation monitoring, reports and an
+- **Restaurant onboarding:** a five-step application (account, email code, restaurant details, documents, review) that
+  can be saved and finished later, with a status page and timeline.
+- **Admins:** platform KPIs and charts, partner verification (documents, duplicates, decisions and history), users and roles, reservation monitoring, reports and an
   activity log.
 
 See `docs/IMPROVEMENT_PLAN.md` for the design system, the algorithms behind each "smart" feature and the security
@@ -50,6 +52,7 @@ Other commands:
 ```powershell
 npm test           # unit tests for business logic (vitest)
 npm run typecheck  # TypeScript check
+npm run lint       # ESLint
 npm run build      # production build
 npm run db:migrate # apply new migrations to the database in .env
 npm run db:status  # show which migrations are applied
@@ -70,8 +73,10 @@ Edit `prisma/schema.prisma`, add a folder with a `migration.sql` under `prisma/m
 1. Import the GitHub repository in Vercel. `vercel.json` runs the functions in Frankfurt, next to the database.
 2. Add these environment variables for Production: `SUPABASE_DATABASE_URL`, `SUPABASE_DIRECT_URL` and `QR_SECRET`
    (the same value as in `.env`, or existing QR codes stop working). Optional: `GEMINI_API_KEY`,
-   `SMARTDINE_AI_MODEL`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, the `SMTP_` settings, `MAIL_FROM` and
+   `SMARTDINE_AI_MODEL`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and
    `APP_URL` (your site's address, for links in emails).
+   Partner applications also need `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, the `SMTP_` settings and
+   `MAIL_FROM`: without email an applicant cannot verify their address, so cannot submit.
 3. Preview deployments would use live data if they had these variables; give them a separate Supabase project.
 4. Change the demo account passwords, then deploy. Migrations are not run by the build: run `npm run db:migrate` first.
 
@@ -126,8 +131,23 @@ Browser (mobile-first UI, server components + server actions)
   stored in the database.
 - Roles are `CUSTOMER`, `PARTNER` and `ADMIN`. Every page and server action checks the role on the server
   (`requireUser` / `requirePartner`). Partners can only change their own restaurant's records.
-- Partner restaurants start as `PENDING`. Only `APPROVED` restaurants are listed, bookable, queueable and can publish
-  deals (business rule 1).
+- Partner restaurants start as `DRAFT` and become `PENDING` on submission. Only `APPROVED` restaurants are listed,
+  bookable, queueable and can publish deals (business rule 1).
+
+### Partner verification
+
+- `src/lib/services/verification.ts` is the only code that changes an application's status, a restaurant's status or the
+  Verified badge. Allowed steps are in `src/lib/logic/verification.ts`; every step is kept in `VerificationEvent`, which
+  the database refuses to edit or delete.
+- Documents go to the private `partner-documents` bucket. `/documents/[id]` checks the viewer (the applicant or an
+  admin), records admin views, and redirects to a link that lasts 60 seconds. Restaurant photos use a public bucket.
+- Restaurants approved before verification existed (`listedBeforeVerification`) stay listed without the badge until they
+  apply and are approved.
+- Suspension stops new bookings, payments and QR check-in. Existing bookings can still be cancelled and refunded.
+- `/api/cron/verification` runs daily: expiry reminders at 30, 7 and 0 days, and deletion of old files (removed 30 days,
+  rejected 90, abandoned drafts 180). It never suspends anyone.
+- Mobile numbers are not verified, uploaded files are not virus-scanned, and `/partner-terms` and `/privacy` are drafts
+  that need review before real partners rely on them.
 
 ### Business rules: where they are enforced
 
@@ -160,7 +180,8 @@ rates. Every plan shows its reasons, its warnings and the score for each factor.
 
 | Feature | Status |
 |---|---|
-| Auth, roles, partner onboarding, admin approval/suspension | Working |
+| Auth, roles, admin approval/suspension | Working |
+| Partner applications, document review, Verified badge | Working (needs Supabase Storage and SMTP settings) |
 | Discovery, filters, pagination, comparison (2-4 restaurants) | Working |
 | Reservations: slots, capacity matching, modify/cancel with cutoff | Working |
 | SmartDine Autopilot: constraints, ranking, reasons, editable plan, confirm, book with pre-order | Working |
@@ -179,7 +200,8 @@ rates. Every plan shows its reasons, its warnings and the score for each factor.
 
 - Web app rather than native Android. No push notifications, and offer expiry runs when pages load rather than on a
   background job.
-- No payments, refunds, POS integration, maps or real crowd sensing (SRS 9.2).
+- No POS integration or real crowd sensing (SRS 9.2). Payments are Razorpay test mode; the map only sets a restaurant's location.
+- Do not add a route-level `loading.tsx`: with Next.js 15.5 in production it made links and form redirects stall at random.
 - One timezone for all restaurants (`APP_TIMEZONE`, default Asia/Kolkata).
 - Allergen information is only as accurate as the data restaurants enter. It is not medical-grade.
 

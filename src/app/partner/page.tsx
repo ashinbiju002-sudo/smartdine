@@ -266,18 +266,23 @@ export default async function PartnerOverview({ searchParams }: Props) {
         </div>
       </div>
 
-      {r.status === "PENDING" ? (
-        <div className="alert alert-warn">
-          <Icon name="clock" />
+      {r.status !== "APPROVED" ? (
+        <div className={`alert ${r.status === "PENDING" || r.status === "DRAFT" ? "alert-warn" : "alert-error"}`}>
+          <Icon name={r.status === "PENDING" ? "clock" : r.status === "DRAFT" ? "edit" : "xCircle"} />
           <div>
-            Your listing is awaiting admin approval. Set up <Link href="/partner/tables">tables</Link> and the <Link href="/partner/menu">menu</Link> now; diners can book once you are approved.
+            {r.status === "DRAFT"
+              ? "Your restaurant is a draft. Finish your application to get it listed. "
+              : r.status === "PENDING"
+                ? "Your restaurant is waiting for verification. Diners can book once it is approved. "
+                : `Your listing is ${r.status.toLowerCase()} and hidden from diners. ${r.statusNote ? `Reason: ${r.statusNote} ` : ""}`}
+            <Link href="/partner/verification">See status and next steps</Link>. You can prepare <Link href="/partner/tables">tables</Link> and the <Link href="/partner/menu">menu</Link> now.
           </div>
         </div>
-      ) : r.status !== "APPROVED" ? (
-        <div className="alert alert-error">
-          <Icon name="xCircle" />
+      ) : !r.verifiedAt ? (
+        <div className="alert alert-info">
+          <Icon name="shield" />
           <div>
-            Listing {r.status.toLowerCase()}. {r.statusNote ? `Admin note: ${r.statusNote}. ` : ""}The restaurant is hidden and cannot take bookings.
+            Get the SmartDine Verified badge by adding your business documents. Your listing stays live meanwhile. <Link href="/partner/verification">Start verification</Link>
           </div>
         </div>
       ) : null}

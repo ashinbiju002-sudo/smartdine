@@ -13,40 +13,43 @@ datasource db {
 }
 
 model User {
-  id                 String   @id @default(cuid())
-  email              String   @unique
+  id                 String    @id @default(cuid())
+  email              String    @unique
   passwordHash       String
   name               String
   phone              String?
-  role               String   @default("CUSTOMER") // CUSTOMER | PARTNER | ADMIN
-  status             String   @default("ACTIVE") // ACTIVE | SUSPENDED
-  dietType           String   @default("ANY") // ANY | VEGETARIAN | VEGAN
-  spiceMax           Int      @default(4) // 0 (none) .. 4 (very hot) - highest spice the user accepts
-  allergies          String   @default("") // comma separated allergen tags, e.g. "peanut,shellfish"
-  dislikes           String   @default("") // comma separated ingredient names
-  mutedNotifications String   @default("") // comma separated notification types the user opted out of
-  dealAlerts         Boolean  @default(false) // "Notify me" when a new surplus deal is published
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  role               String    @default("CUSTOMER") // CUSTOMER | PARTNER | ADMIN
+  status             String    @default("ACTIVE") // ACTIVE | SUSPENDED
+  dietType           String    @default("ANY") // ANY | VEGETARIAN | VEGAN
+  spiceMax           Int       @default(4) // 0 (none) .. 4 (very hot) - highest spice the user accepts
+  allergies          String    @default("") // comma separated allergen tags, e.g. "peanut,shellfish"
+  dislikes           String    @default("") // comma separated ingredient names
+  mutedNotifications String    @default("") // comma separated notification types the user opted out of
+  dealAlerts         Boolean   @default(false) // "Notify me" when a new surplus deal is published
+  emailVerifiedAt    DateTime? // set when the user enters the code emailed to them (partners)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  sessions        Session[]
-  restaurants     Restaurant[]
-  reservations    Reservation[]       @relation("ReservationCustomer")
-  waitlist        WaitlistEntry[]
-  orders          Order[]
-  groupsOrganized GroupSession[]
-  groupMembers    GroupMember[]
-  dealClaims      DealClaim[]
-  offers          CancellationOffer[]
-  reviews         Review[]
-  notifications   Notification[]
-  aiInteractions  AiInteraction[]
-  reports         Report[]
-  favorites       Favorite[]
-  activity        ActivityLog[]
-  payments        Payment[]
-  checkedIn       Reservation[]       @relation("ReservationCheckedInBy")
-  checkInEvents   CheckInEvent[]
+  partnerApplication PartnerApplication?
+  contactCodes       ContactCode[]
+  sessions           Session[]
+  restaurants        Restaurant[]
+  reservations       Reservation[]       @relation("ReservationCustomer")
+  waitlist           WaitlistEntry[]
+  orders             Order[]
+  groupsOrganized    GroupSession[]
+  groupMembers       GroupMember[]
+  dealClaims         DealClaim[]
+  offers             CancellationOffer[]
+  reviews            Review[]
+  notifications      Notification[]
+  aiInteractions     AiInteraction[]
+  reports            Report[]
+  favorites          Favorite[]
+  activity           ActivityLog[]
+  payments           Payment[]
+  checkedIn          Reservation[]       @relation("ReservationCheckedInBy")
+  checkInEvents      CheckInEvent[]
 }
 
 model Session {
@@ -60,35 +63,38 @@ model Session {
 }
 
 model Restaurant {
-  id                String    @id @default(cuid())
-  ownerId           String
-  name              String
-  description       String    @default("")
-  cuisines          String    @default("") // comma separated
-  area              String
-  address           String    @default("")
-  priceLevel        Int       @default(2) // 1..4
-  avgCostPerPerson  Int       @default(400) // INR, restaurant-declared
-  rating            Float     @default(0)
-  ratingCount       Int       @default(0)
-  openTime          String    @default("11:00") // HH:MM
-  closeTime         String    @default("23:00") // HH:MM
-  slotMinutes       Int       @default(30)
-  diningMinutes     Int       @default(90) // restaurant-declared typical table turn time
-  taxRate           Float     @default(0.05)
-  serviceRate       Float     @default(0)
-  cancelCutoffMin   Int       @default(60) // customers can cancel/modify up to N minutes before
-  depositPerGuest   Int       @default(0) // INR paid online after booking; 0 = no deposit. Deducted from the bill
-  offerWindowMin    Int       @default(10) // cancellation-recovery response window
-  status            String    @default("PENDING") // PENDING | APPROVED | REJECTED | SUSPENDED
-  statusNote        String?
-  walkInWaitMin     Int? // staff-entered current walk-in wait estimate
-  walkInWaitAt      DateTime? // when staff last updated it
-  imageUrl          String    @default("") // cover photo: a local /images/... path or an https URL
-  acceptingBookings Boolean   @default(true) // partner can pause online bookings without being delisted
-  pauseNote         String? // shown to diners while bookings are paused
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  id                       String    @id @default(cuid())
+  ownerId                  String
+  name                     String
+  description              String    @default("")
+  cuisines                 String    @default("") // comma separated
+  area                     String
+  address                  String    @default("")
+  priceLevel               Int       @default(2) // 1..4
+  avgCostPerPerson         Int       @default(400) // INR, restaurant-declared
+  rating                   Float     @default(0)
+  ratingCount              Int       @default(0)
+  openTime                 String    @default("11:00") // HH:MM
+  closeTime                String    @default("23:00") // HH:MM
+  slotMinutes              Int       @default(30)
+  diningMinutes            Int       @default(90) // restaurant-declared typical table turn time
+  taxRate                  Float     @default(0.05)
+  serviceRate              Float     @default(0)
+  cancelCutoffMin          Int       @default(60) // customers can cancel/modify up to N minutes before
+  depositPerGuest          Int       @default(0) // INR paid online after booking; 0 = no deposit. Deducted from the bill
+  offerWindowMin           Int       @default(10) // cancellation-recovery response window
+  status                   String    @default("PENDING") // DRAFT | PENDING | APPROVED | REJECTED | SUSPENDED. Only APPROVED is public
+  statusNote               String?
+  walkInWaitMin            Int? // staff-entered current walk-in wait estimate
+  walkInWaitAt             DateTime? // when staff last updated it
+  imageUrl                 String    @default("") // cover photo: a local /images/... path or an https URL
+  acceptingBookings        Boolean   @default(true) // partner can pause online bookings without being delisted
+  pauseNote                String? // shown to diners while bookings are paused
+  // Written only by services/verification.ts. The Verified badge needs verifiedAt and an APPROVED listing.
+  verifiedAt               DateTime?
+  listedBeforeVerification Boolean   @default(false) // approved before verification existed: stays listed, without the badge
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
 
   owner        User                @relation(fields: [ownerId], references: [id])
   tables       RestaurantTable[]
@@ -107,6 +113,8 @@ model Restaurant {
   favorites    Favorite[]
   payments     Payment[]
   checkIns     CheckInEvent[]
+  application  PartnerApplication?
+  photos       RestaurantPhoto[]
 
   @@index([status])
 }
@@ -536,4 +544,121 @@ model CheckInEvent {
 
   @@index([restaurantId, createdAt])
   @@index([reservationId])
+}
+
+/// A partner's business verification. One per partner account. Status changes go through
+/// services/verification.ts, which also keeps Restaurant.status in step.
+model PartnerApplication {
+  id              String    @id @default(cuid())
+  ownerId         String    @unique
+  restaurantId    String?   @unique // created from the restaurant step
+  status          String    @default("DRAFT") // see VERIFICATION_STATUSES in lib/logic/verification.ts
+  designation     String    @default("") // OWNER | REPRESENTATIVE
+  // Restaurant step. Kept here as typed, so an unfinished form can be saved
+  name            String    @default("")
+  description     String    @default("")
+  businessType    String    @default("")
+  addressLine     String    @default("")
+  area            String    @default("")
+  city            String    @default("")
+  state           String    @default("")
+  pincode         String    @default("")
+  latitude        Float?
+  longitude       Float?
+  contactPhone    String    @default("")
+  contactEmail    String    @default("")
+  cuisines        String    @default("")
+  openTime        String    @default("11:00")
+  closeTime       String    @default("23:00")
+  website         String    @default("")
+  notApplicable   String    @default("{}") // JSON { documentKind: reason }
+  termsVersion    String?
+  termsAcceptedAt DateTime?
+  submittedAt     DateTime?
+  submissions     Int       @default(0)
+  reviewerId      String? // admin who last acted; no relation, history keeps the name
+  decisionNote    String? // shown to the partner
+  requestedKinds  String    @default("") // comma list of documents an admin asked for
+  decidedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  owner      User                @relation(fields: [ownerId], references: [id])
+  restaurant Restaurant?         @relation(fields: [restaurantId], references: [id])
+  documents  PartnerDocument[]
+  events     VerificationEvent[]
+
+  @@index([status, submittedAt])
+}
+
+/// A verification document. The file is in the private bucket; `path` never reaches a browser.
+model PartnerDocument {
+  id            String    @id @default(cuid())
+  applicationId String
+  kind          String // FSSAI | TRADE_LICENCE | GSTIN | OWNERSHIP | OTHER
+  number        String    @default("")
+  expiresOn     DateTime?
+  path          String
+  fileName      String
+  mime          String
+  size          Int
+  sha256        String
+  status        String    @default("PENDING") // PENDING | ACCEPTED | REPLACE
+  remindedDays  Int? // last expiry reminder sent: 30, 7 or 0
+  uploadedAt    DateTime  @default(now())
+  removedAt     DateTime? // replaced or removed; the file goes later (retention)
+  purgedAt      DateTime? // file deleted from storage
+
+  application PartnerApplication @relation(fields: [applicationId], references: [id])
+
+  @@index([applicationId])
+  @@index([sha256])
+  @@index([kind, number])
+  @@index([expiresOn])
+}
+
+/// Verification history. Append-only: a database trigger refuses updates and deletes.
+model VerificationEvent {
+  id            String   @id @default(cuid())
+  applicationId String
+  actorId       String? // no relation on purpose: the record must survive changes to the account
+  actorName     String
+  actorRole     String // PARTNER | ADMIN | SYSTEM
+  action        String
+  fromStatus    String
+  toStatus      String
+  reason        String   @default("")
+  createdAt     DateTime @default(now())
+
+  application PartnerApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt])
+}
+
+/// One-time codes that prove a partner controls an email address. Only a keyed hash is stored.
+model ContactCode {
+  id         String    @id @default(cuid())
+  userId     String
+  channel    String // EMAIL
+  target     String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, channel, createdAt])
+}
+
+/// Public restaurant photos (public bucket). The first one is the cover.
+model RestaurantPhoto {
+  id           String     @id @default(cuid())
+  restaurantId String
+  path         String
+  url          String
+  createdAt    DateTime   @default(now())
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId])
 }

@@ -10,6 +10,16 @@ export function fmtTime(d: Date): string {
   return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
 }
 
+/** Street address with the area, without repeating an area the address already contains. */
+export function fullAddress(r: { address: string; area: string }): string {
+  return r.address.includes(r.area) ? r.address : [r.address, r.area].filter(Boolean).join(", ");
+}
+
+/** With the year: for expiry dates and records that are read months later. */
+export function fmtFullDate(d: Date): string {
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export function fmtDateTime(d: Date): string {
   return `${fmtDate(d)}, ${fmtTime(d)}`;
 }

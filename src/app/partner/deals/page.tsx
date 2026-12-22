@@ -285,7 +285,7 @@ export default async function PartnerDealsPage({ searchParams }: Props) {
                   </ConfirmSubmit>
                 </form>
               ) : (
-                <EmptyInline title="This deal cannot be edited">Withdrawn and other restaurants' deals cannot be changed.</EmptyInline>
+                <EmptyInline title="This deal cannot be edited">Withdrawn and other restaurants&rsquo; deals cannot be changed.</EmptyInline>
               )}
             </div>
           </aside>

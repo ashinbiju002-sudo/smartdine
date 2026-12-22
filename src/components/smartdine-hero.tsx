@@ -337,7 +337,6 @@ const TableDish = memo(function TableDish({
       style={style}
       className="sdh-dish"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <m.img
         src={dish.image}
         alt=""

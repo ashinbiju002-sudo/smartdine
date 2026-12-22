@@ -33,6 +33,7 @@ const RESULT_TEXT: Record<ScanState, { title: string; text: string; tone: "ok" |
   TOO_EARLY: { title: "Too early to check in", text: "", tone: "warn", icon: "clock" },
   WRONG_RESTAURANT: { title: "Booked at another restaurant", text: "This code is genuine but not for your restaurant. Ask the guest to check the name and address on their pass.", tone: "bad", icon: "store" },
   INVALID: { title: "Code not recognised", text: "It is not a current SmartDine code. Ask the guest to open the booking in SmartDine for the latest code, or enter the booking reference.", tone: "bad", icon: "xCircle" },
+  NOT_VERIFIED: { title: "QR check-in is off", text: "It works once your restaurant is approved and listed. You can still seat guests from the reservations list.", tone: "bad", icon: "lock" },
   RATE_LIMITED: { title: "Too many failed scans", text: "Lookups are paused for a few minutes. You can still check guests in from the reservations list.", tone: "bad", icon: "alert" },
 };
 

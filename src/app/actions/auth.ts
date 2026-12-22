@@ -9,6 +9,7 @@ import { safePath } from "@/lib/safe";
 import { clearFailures, isLimited, recordAttempt, undoFailure } from "@/lib/rateLimit";
 import { clientIp } from "@/lib/clientIp";
 import { logActivity } from "@/lib/activity";
+import { passwordSchema } from "@/lib/passwordRules";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Name is too short").max(60, "Name is too long"),
@@ -19,12 +20,7 @@ const registerSchema = z.object({
     .max(20)
     .regex(/^[+\d][\d\s-]{6,19}$/, "Enter a valid phone number")
     .optional(),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .max(100)
-    .refine((p) => /[A-Za-z]/.test(p) && /\d/.test(p), "Password needs at least one letter and one number"),
-  role: z.enum(["CUSTOMER", "PARTNER"]),
+  password: passwordSchema,
 });
 
 const FAIL_WINDOW_MS = 15 * 60_000;
@@ -34,30 +30,29 @@ const MAX_PER_IP = 25;
 const REGISTER_WINDOW_MS = 60 * 60_000;
 const MAX_REGISTER_PER_IP = 20;
 
+/** Diner accounts only. Partners register through registerPartnerAction. */
 export async function registerAction(formData: FormData) {
   const parsed = registerSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
     phone: formData.get("phone") || undefined,
     password: formData.get("password"),
-    role: formData.get("role") ?? "CUSTOMER",
   });
-  const role = formData.get("role") === "PARTNER" ? "PARTNER" : "CUSTOMER";
-  if (!parsed.success) redirect(withMessage(`/register?role=${role}`, "error", parsed.error.issues[0].message));
+  if (!parsed.success) redirect(withMessage("/register", "error", parsed.error.issues[0].message));
   const { name, email, phone, password } = parsed.data;
   // Slows down bulk sign-ups and checking which emails have accounts.
   const registerKey = `register:ip:${await clientIp()}`;
   if ((await recordAttempt(registerKey, MAX_REGISTER_PER_IP, REGISTER_WINDOW_MS)).limited) {
-    redirect(withMessage(`/register?role=${role}`, "error", "Too many sign-ups from this connection. Please try again in an hour."));
+    redirect(withMessage("/register", "error", "Too many sign-ups from this connection. Please try again in an hour."));
   }
   const exists = await prisma.user.findUnique({ where: { email } });
-  if (exists) redirect(withMessage(`/register?role=${role}`, "error", "An account with this email already exists. Try signing in."));
+  if (exists) redirect(withMessage("/register", "error", "An account with this email already exists. Try signing in."));
   const user = await prisma.user.create({
-    data: { name, email, phone, role: parsed.data.role, passwordHash: await hashPassword(password) },
+    data: { name, email, phone, role: "CUSTOMER", passwordHash: await hashPassword(password) },
   });
   await createSession(user.id);
-  await logActivity(user.id, "AUTH_REGISTER", "User", user.id, `${parsed.data.role.toLowerCase()} account created`);
-  redirect(parsed.data.role === "PARTNER" ? "/partner/onboarding" : withMessage("/profile", "ok", "Account created. Set your food preferences for better recommendations."));
+  await logActivity(user.id, "AUTH_REGISTER", "User", user.id, "customer account created");
+  redirect(withMessage("/profile", "ok", "Account created. Set your food preferences for better recommendations."));
 }
 
 export async function loginAction(formData: FormData) {
@@ -102,8 +97,6 @@ export async function logoutAction() {
   redirect("/");
 }
 
-const newPasswordSchema = registerSchema.shape.password;
-
 /** Change password: verifies the current one, then signs out every other session. */
 export async function changePasswordAction(formData: FormData) {
   const user = await requireUser();
@@ -117,7 +110,7 @@ export async function changePasswordAction(formData: FormData) {
     redirect(withMessage(back, "error", "Your current password is incorrect."));
   }
   await clearFailures(key);
-  const parsed = newPasswordSchema.safeParse(next);
+  const parsed = passwordSchema.safeParse(next);
   if (!parsed.success) redirect(withMessage(back, "error", parsed.error.issues[0].message));
   if (next !== confirm) redirect(withMessage(back, "error", "The new passwords do not match."));
   if (next === current) redirect(withMessage(back, "error", "Choose a password different from the current one."));

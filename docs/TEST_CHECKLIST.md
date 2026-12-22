@@ -13,8 +13,13 @@ Manual (run after `npm run db:reset`; status: [ ] not yet run):
 - [ ] Admin suspends a user, who can no longer sign in, and whose existing session ends.
 
 ## Partner onboarding and approval
-- [ ] Register a new partner, submit restaurant: status PENDING, not in `/restaurants`, booking disabled.
-- [ ] Admin approves: partner gets a notification; restaurant appears and is bookable.
+- [ ] Register at `/register/partner`: a wrong email code is refused, the real one is accepted.
+- [ ] Save a half-finished form, sign out and in: the draft is still there.
+- [ ] Upload a document, submit: status Pending verification, not in `/restaurants`, booking disabled, editing locked.
+- [ ] A diner and a signed-out visitor cannot open `/documents/[id]`.
+- [ ] Admin requests information with a reason; partner replaces the file and submits again.
+- [ ] Admin approves: partner gets a notification; restaurant appears with the Verified badge and is bookable.
+- [ ] A restaurant listed before verification has no badge.
 - [ ] Admin suspends: restaurant disappears from listings; direct URL shows 404 to diners.
 - [ ] `partner2@` (pending) cannot publish deals.
 

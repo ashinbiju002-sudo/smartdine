@@ -16,7 +16,7 @@ import { Crumbs, PartnerNav, type PtNavGroup } from "../partner/PartnerNav";
 export async function AdminShell({ user, collapsed, children }: { user: User; collapsed: boolean; children: ReactNode }) {
   const now = new Date();
   const [pending, reports, unread] = await Promise.all([
-    prisma.restaurant.count({ where: { status: "PENDING" } }),
+    prisma.partnerApplication.count({ where: { status: "PENDING" } }),
     prisma.report.count({ where: { status: "OPEN" } }),
     prisma.notification.count({ where: { userId: user.id, read: false } }),
   ]);
@@ -26,7 +26,7 @@ export async function AdminShell({ user, collapsed, children }: { user: User; co
       label: "Platform",
       items: [
         { href: "/admin", label: "Overview", icon: "chart" },
-        { href: "/admin/restaurants", label: "Restaurants", icon: "store", count: pending, alert: pending > 0 },
+        { href: "/admin/restaurants", label: "Restaurants", icon: "store" },
         { href: "/admin/users", label: "Users & roles", icon: "users" },
         { href: "/admin/reservations", label: "Reservations", icon: "calendar" },
       ],
@@ -34,6 +34,7 @@ export async function AdminShell({ user, collapsed, children }: { user: User; co
     {
       label: "Trust & safety",
       items: [
+        { href: "/admin/verification", label: "Partner verification", icon: "shield", count: pending, alert: pending > 0 },
         { href: "/admin/reports", label: "Reports", icon: "flag", count: reports, alert: reports > 0 },
         { href: "/admin/activity", label: "Activity log", icon: "activity" },
       ],

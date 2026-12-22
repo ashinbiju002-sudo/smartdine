@@ -4,7 +4,7 @@ import { registerAction } from "@/app/actions/auth";
 import { getCurrentUser, homeFor } from "@/lib/auth";
 import { sp } from "@/lib/format";
 import { safePath } from "@/lib/safe";
-import { AUTH_IMAGE, PARTNER_IMAGE } from "@/lib/images";
+import { AUTH_IMAGE } from "@/lib/images";
 import { AuthArt } from "@/components/AuthArt";
 import { Icon } from "@/components/Icon";
 import { PasswordField } from "@/components/PasswordField";
@@ -18,7 +18,7 @@ export default async function RegisterPage({ searchParams }: Props) {
   const params = await searchParams;
   const user = await getCurrentUser();
   if (user) redirect(homeFor(user.role));
-  const partner = sp(params, "role") === "PARTNER";
+  if (sp(params, "role") === "PARTNER") redirect("/register/partner");
   const next = safePath(sp(params, "next") ?? "", "");
   const nextQs = next ? `?next=${encodeURIComponent(next)}` : "";
 
@@ -41,23 +41,21 @@ export default async function RegisterPage({ searchParams }: Props) {
           <Flash error={sp(params, "error")} />
 
           <form action={registerAction} className="auth-fields">
-            <fieldset className="auth-role">
-              <legend>I want to</legend>
-              <div className="role-pick">
-                <label>
-                  <input type="radio" name="role" value="CUSTOMER" defaultChecked={!partner} />
+            <div className="auth-role">
+              <span className="vf-label" id="role-label">I want to</span>
+              <div className="role-pick" role="group" aria-labelledby="role-label">
+                <span className="role-opt" aria-current="true">
                   <Icon name="utensils" />
                   Book tables
                   <small>Diner account</small>
-                </label>
-                <label>
-                  <input type="radio" name="role" value="PARTNER" defaultChecked={partner} />
+                </span>
+                <Link href="/register/partner" className="role-opt">
                   <Icon name="store" />
                   List my restaurant
                   <small>Partner account</small>
-                </label>
+                </Link>
               </div>
-            </fieldset>
+            </div>
             <div className="field">
               <label htmlFor="name">Full name</label>
               <input id="name" name="name" type="text" autoComplete="name" placeholder="Anu Thomas" required minLength={2} maxLength={60} />
@@ -79,7 +77,6 @@ export default async function RegisterPage({ searchParams }: Props) {
             <button className="btn btn-gold btn-lg btn-block" type="submit">
               Create account
             </button>
-            <p className="hint auth-note">Partner restaurants go live after a quick admin review</p>
           </form>
 
           <p className="auth-switch">
@@ -87,11 +84,7 @@ export default async function RegisterPage({ searchParams }: Props) {
           </p>
         </div>
       </div>
-      <AuthArt
-        src={partner ? PARTNER_IMAGE : AUTH_IMAGE}
-        quote={partner ? "Fill tables, time the kitchen, see your peak hours." : "Book in seconds. Eat what suits you."}
-        caption={partner ? "Listings go live after a quick admin review" : "Recommendations from your own taste, not paid placements"}
-      />
+      <AuthArt src={AUTH_IMAGE} quote="Book in seconds. Eat what suits you." caption="Recommendations from your own taste, not paid placements" />
     </div>
   );
 }

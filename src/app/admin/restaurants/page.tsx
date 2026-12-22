@@ -2,15 +2,15 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { fmtDate, inr, sp } from "@/lib/format";
-import { saveCategoriesAction, setRestaurantStatusAction } from "@/app/actions/admin";
+import { openApplicationAction, saveCategoriesAction } from "@/app/actions/admin";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Icon } from "@/components/Icon";
-import { Cover, Empty, Flash, PageHeader, RatingPill, StatusBadge } from "@/components/ui";
+import { Cover, Empty, Flash, PageHeader, RatingPill, StatusBadge, VerifiedBadge } from "@/components/ui";
 
 export const metadata = { title: "Restaurants · Admin" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
-const FILTERS = ["ALL", "PENDING", "APPROVED", "SUSPENDED", "REJECTED"] as const;
+const FILTERS = ["ALL", "DRAFT", "PENDING", "APPROVED", "SUSPENDED", "REJECTED"] as const;
 
 export default async function AdminRestaurantsPage({ searchParams }: Props) {
   const params = await searchParams;
@@ -36,7 +36,7 @@ export default async function AdminRestaurantsPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader title="Restaurants" subtitle="Approve partner applications and manage listings" />
+      <PageHeader title="Restaurants" subtitle="Every listing and its status. Approvals and suspensions are made in Partner verification." />
       <Flash ok={sp(params, "ok")} error={sp(params, "error")} />
       <div className="row-between">
         <nav className="tabs" aria-label="Filter by status" style={{ flex: 1 }}>
@@ -73,6 +73,7 @@ export default async function AdminRestaurantsPage({ searchParams }: Props) {
                       <strong style={{ fontSize: "1.05rem" }}>{r.name}</strong>
                     </Link>
                     <StatusBadge status={r.status} />
+                    <VerifiedBadge r={r} />
                     {r.status === "APPROVED" ? <RatingPill rating={r.rating} count={r.ratingCount} /> : null}
                     {!r.acceptingBookings ? <span className="badge badge-amber">bookings paused</span> : null}
                     {r._count.reports ? <span className="badge badge-red">{r._count.reports} open report{r._count.reports > 1 ? "s" : ""}</span> : null}
@@ -90,28 +91,10 @@ export default async function AdminRestaurantsPage({ searchParams }: Props) {
                     </small>
                   ) : null}
                 </div>
-                {r.status !== "APPROVED" ? (
-                  <form action={setRestaurantStatusAction} className="stack-sm" style={{ minWidth: 200 }}>
-                    <input type="hidden" name="restaurantId" value={r.id} />
-                    <input type="hidden" name="back" value={backUrl} />
-                    <input type="hidden" name="status" value="APPROVED" />
-                    <input type="text" name="note" placeholder="Note to partner (optional)" maxLength={200} aria-label={`Approval note for ${r.name}`} />
-                    <ConfirmButton className="btn btn-gold btn-sm" message={`List ${r.name} for bookings?`}>
-                      {r.status === "PENDING" ? "Approve" : "Re-approve"}
-                    </ConfirmButton>
-                  </form>
-                ) : null}
-                {r.status === "APPROVED" || r.status === "PENDING" ? (
-                  <form action={setRestaurantStatusAction} className="stack-sm" style={{ alignSelf: "flex-end" }}>
-                    <input type="hidden" name="restaurantId" value={r.id} />
-                    <input type="hidden" name="back" value={backUrl} />
-                    <input type="hidden" name="status" value={r.status === "APPROVED" ? "SUSPENDED" : "REJECTED"} />
-                    <input type="text" name="note" required minLength={3} maxLength={200} placeholder="Reason" aria-label={`Reason to ${r.status === "APPROVED" ? "suspend" : "reject"} ${r.name}`} />
-                    <ConfirmButton className="btn btn-danger btn-sm" message={`${r.status === "APPROVED" ? "Suspend" : "Reject"} ${r.name}? The partner is notified with your reason.`}>
-                      {r.status === "APPROVED" ? "Suspend" : "Reject"}
-                    </ConfirmButton>
-                  </form>
-                ) : null}
+                <form action={openApplicationAction}>
+                  <input type="hidden" name="restaurantId" value={r.id} />
+                  <ConfirmButton className="btn btn-ghost btn-sm">{r.status === "APPROVED" ? "Verification and suspension" : "Open application"}</ConfirmButton>
+                </form>
               </article>
             );
           })}

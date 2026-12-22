@@ -16,7 +16,7 @@ export default async function PartnerHelpPage() {
     prisma.menuItem.count({ where: { restaurantId: r.id, ingredientsKnown: true } }),
   ]);
   const steps = [
-    { done: r.status === "APPROVED", label: r.status === "APPROVED" ? "Listing approved by SmartDine" : `Listing ${r.status.toLowerCase()}: waiting for admin review`, href: null as string | null, cta: "" },
+    { done: r.status === "APPROVED", label: r.status === "APPROVED" ? "Listing approved by SmartDine" : `Listing ${r.status === "DRAFT" ? "is a draft: finish your application" : `${r.status.toLowerCase()}: see your verification status`}`, href: "/partner/verification" as string | null, cta: "Verification" },
     { done: tables > 0, label: tables ? `${tables} table${tables === 1 ? "" : "s"} in service` : "Add your tables so diners can book", href: "/partner/tables", cta: "Floor & Tables" },
     { done: dishes > 0, label: dishes ? `${dishes} dishes on the menu` : "Add dishes so diners can pre-order", href: "/partner/menu", cta: "Menu" },
     { done: dishes > 0 && confirmed === dishes, label: dishes ? `${confirmed} of ${dishes} dishes have confirmed allergen data` : "Confirm ingredient and allergen data", href: "/partner/menu?status=allergen", cta: "Review" },

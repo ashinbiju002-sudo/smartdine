@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { timeAgo } from "@/lib/format";
+import { isVerified } from "@/lib/logic/verification";
 import { Icon } from "./Icon";
 import { Toast } from "./Toast";
 
@@ -33,6 +34,7 @@ const STATUS_TONE: Record<string, string> = {
   ACCEPTED: "badge-green",
   PICKED_UP: "badge-blue",
   PENDING: "badge-amber",
+  DRAFT: "",
   WAITING: "badge-amber",
   OFFERED: "badge-gold",
   NOTIFIED: "badge-gold",
@@ -128,6 +130,19 @@ export function RatingPill({ rating, count }: { rating: number; count: number })
     <span className="rating-pill" title={`${rating.toFixed(1)} from ${count} ratings`}>
       <Icon name="star" />
       {rating.toFixed(1)}
+    </span>
+  );
+}
+
+/**
+ * Shown only after an administrator approved the business details. Without `r` it always renders.
+ * It describes SmartDine's own check and nothing more: not a government certificate or a food safety rating.
+ */
+export function VerifiedBadge({ r, compact }: { r?: { status: string; verifiedAt: Date | null }; compact?: boolean }) {
+  if (r && !isVerified(r)) return null;
+  return (
+    <span className="verified-badge" title="SmartDine checked this restaurant's business details. It is not a government certification or a guarantee of food quality or safety.">
+      <Icon name="shield" /> {compact ? <><span className="sr-only">SmartDine </span>Verified</> : "SmartDine Verified"}
     </span>
   );
 }

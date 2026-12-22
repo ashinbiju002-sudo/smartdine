@@ -57,7 +57,7 @@ export default async function LoginPage({ searchParams }: Props) {
           <div className="auth-divider">
             <span>Own a restaurant?</span>
           </div>
-          <Link className="btn btn-ghost btn-block" href="/register?role=PARTNER">
+          <Link className="btn btn-ghost btn-block" href="/register/partner">
             Become a partner
           </Link>
         </div>

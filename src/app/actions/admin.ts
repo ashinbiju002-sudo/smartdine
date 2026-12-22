@@ -8,6 +8,8 @@ import { withMessage } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { logActivity } from "@/lib/activity";
 import { safePath } from "@/lib/safe";
+import type { AdminAction } from "@/lib/logic/verification";
+import { decide, ensureApplication } from "@/lib/services/verification";
 
 function str(fd: FormData, key: string): string {
   return String(fd.get(key) ?? "").trim();
@@ -16,34 +18,28 @@ function back(fd: FormData, fallback: string): string {
   return safePath(str(fd, "back"), fallback);
 }
 
-const RESTAURANT_STATUSES = ["APPROVED", "REJECTED", "SUSPENDED", "PENDING"];
 const ROLES = ["CUSTOMER", "PARTNER", "ADMIN"];
 
-export async function setRestaurantStatusAction(fd: FormData) {
+const ACTIONS: AdminAction[] = ["START_REVIEW", "APPROVE", "REQUEST_INFO", "REJECT", "SUSPEND", "REVOKE", "REINSTATE"];
+
+/** Every verification decision. The rules, history and notifications are in services/verification.ts. */
+export async function decideAction(fd: FormData) {
   const admin = await requireUser(["ADMIN"]);
-  const to = back(fd, "/admin/restaurants");
-  const status = str(fd, "status");
-  if (!RESTAURANT_STATUSES.includes(status)) redirect(withMessage(to, "error", "Unknown status."));
-  const r = await prisma.restaurant.findUnique({ where: { id: str(fd, "restaurantId") } });
-  if (!r) redirect(withMessage(to, "error", "Restaurant not found."));
-  if (r.status === status) redirect(withMessage(to, "ok", `${r.name} is already ${status.toLowerCase()}.`));
-  const note = str(fd, "note").slice(0, 200) || null;
-  if ((status === "REJECTED" || status === "SUSPENDED") && !note) {
-    redirect(withMessage(to, "error", "Give the partner a reason when rejecting or suspending."));
-  }
-  // Conditional update so two admins acting at once cannot silently overwrite each other.
-  const changed = await prisma.restaurant.updateMany({ where: { id: r.id, status: r.status }, data: { status, statusNote: note } });
-  if (changed.count === 0) redirect(withMessage(to, "error", "This listing was just changed by someone else. Refresh and try again."));
-  await notify(
-    r.ownerId,
-    "ACCOUNT",
-    `Restaurant ${status.toLowerCase()}`,
-    status === "APPROVED" ? `${r.name} is approved and now listed for bookings.` : `${r.name} status changed to ${status.toLowerCase()}.${note ? ` Note: ${note}` : ""}`,
-    "/partner",
-  );
-  await logActivity(admin.id, "RESTAURANT_STATUS", "Restaurant", r.id, `${r.name}: ${r.status} → ${status}${note ? ` (${note})` : ""}`);
+  const id = str(fd, "applicationId");
+  const to = `/admin/verification/${encodeURIComponent(id)}`;
+  const action = ACTIONS.find((a) => a === str(fd, "action"));
+  if (!action) redirect(withMessage(to, "error", "Unknown action."));
+  const r = await decide(admin, id, action, { reason: str(fd, "reason"), requested: fd.getAll("requested").map(String), duplicatesChecked: str(fd, "duplicatesChecked") === "on" });
   revalidatePath("/", "layout");
-  redirect(withMessage(to, "ok", `${r.name} is now ${status.toLowerCase()}.`));
+  redirect(withMessage(to, r.ok ? "ok" : "error", r.ok ? r.value : r.error));
+}
+
+/** Opens a restaurant's application, creating an empty one for restaurants listed before verification existed. */
+export async function openApplicationAction(fd: FormData) {
+  await requireUser(["ADMIN"]);
+  const r = await prisma.restaurant.findUnique({ where: { id: str(fd, "restaurantId") } });
+  if (!r) redirect(withMessage("/admin/restaurants", "error", "Restaurant not found."));
+  redirect(`/admin/verification/${(await ensureApplication({ id: r.ownerId })).id}`);
 }
 
 export async function setUserStatusAction(fd: FormData) {
