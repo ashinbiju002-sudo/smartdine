@@ -665,3 +665,40 @@ Summarised from the commit messages.
 - Uploaded files are not virus-scanned.
 - With email off, updates appear only inside the app.
 - Biryani Junction is still pending and has to apply.
+
+---
+
+## Session 10 - 2026-12-22: date and time fields on phones
+
+### Requests
+1. Fix the Date and Time fields overlapping and leaving their card on the Autopilot page, and audit the other forms for the same problem.
+2. Run the production build, push to GitHub for the Vercel redeploy, and check the live site.
+
+### Cause
+iOS Safari gives native date and time inputs their own width and ignores `width: 100%` until their appearance is reset. Several shared form grids also used plain `1fr` columns, which cannot shrink below their content.
+
+### What was changed
+- **All forms** (`src/app/globals.css`):
+  - Date and time inputs have their native appearance reset. The native pickers are kept.
+  - Inputs, selects and textareas have `min-width: 0`, `max-width: 100%` and `box-sizing: border-box`.
+  - `.form-grid` and the phone layout of `.search-grid` use `minmax(0, 1fr)`. So does the cost and rating row in the restaurant filters. The same change to `.pt-edit .form-grid` in `partner.css` has no visible effect, as no page uses that class now.
+- **Autopilot**: Date and Time are side by side with a 16px gap from 390px, and stacked below that. Inputs in a row stay level when a label wraps.
+- **Partner reservations** (`src/app/partner/partner.css`): the row action menu opens inside the screen on phones.
+
+### Issues found and fixed during the check
+- At 375px the last digit of the year was cut off beside Chrome's calendar icon, so the stacking point is 390px and not lower.
+- Date and time inputs were 2px taller than the other fields in Chrome.
+- The row action menu on partner reservations opened about 75px off the left edge. This was an older bug.
+
+### Tests and verification
+- 279 of 279 tests pass, types are clean, the production build passes, and lint has 0 errors (the same older warning in `Floor3D.tsx`).
+- 48 page visits as guest, customer, partner and administrator, at 320, 360, 375, 390 and 430px, on a temporary local database: no form field overflowed. Run in Chrome with phone emulation and in Playwright WebKit.
+- In Chrome the date and time pickers open, and the Autopilot form submits the chosen values.
+- Live site, in Chrome with phone emulation at 320, 375, 390 and 430px: no overflow on Autopilot, the home page search or the restaurant filters.
+
+### Deployment
+- `a57b43f` is live, deployed from `main`.
+
+### Open items
+- Not checked on a real iPhone. Playwright's WebKit on Windows has no date or time inputs, so the iOS part is untested.
+- Not opened in the audit, but using the same shared styles: kitchen start times, editing an existing deal, the pre-order serving time and document expiry dates.
