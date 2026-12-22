@@ -60,21 +60,6 @@ export default async function LoginPage({ searchParams }: Props) {
           <Link className="btn btn-ghost btn-block" href="/register?role=PARTNER">
             Become a partner
           </Link>
-
-          <details className="auth-demo">
-            <summary>Local demo accounts</summary>
-            <dl>
-              <dt>Diner</dt>
-              <dd>customer@smartdine.local · Customer@123</dd>
-              <dt>Partner</dt>
-              <dd>partner@smartdine.local · Partner@123</dd>
-              <dt>Admin</dt>
-              <dd>admin@smartdine.local · Admin@123</dd>
-            </dl>
-            <small>
-              Seeded by <code>npm run setup</code> for local development only
-            </small>
-          </details>
         </div>
       </div>
       <AuthArt

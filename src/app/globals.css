@@ -906,12 +906,6 @@ details > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
 .auth-divider { display: flex; align-items: center; gap: 12px; font-size: 0.82rem; color: var(--muted); margin-bottom: -12px; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line-strong); }
 
-.auth-demo { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; font-size: 0.85rem; background: var(--surface); }
-.auth-demo summary { cursor: pointer; color: var(--muted); }
-.auth-demo dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 12px 0 8px; }
-.auth-demo dt { color: var(--muted); }
-.auth-demo dd { margin: 0; font-family: var(--mono); font-size: 0.8rem; color: var(--ink-2); word-break: break-all; }
-.auth-demo small { color: var(--faint); }
 
 .auth-art { display: none; position: relative; overflow: hidden; background: var(--bg-deep); }
 @media (min-width: 960px) { .auth-art { display: block; } }
