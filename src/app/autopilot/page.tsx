@@ -166,11 +166,11 @@ export default async function AutopilotPage({ searchParams }: Props) {
                 ))}
               </select>
             </div>
-            <div className="field">
+            <div className="field ap-when">
               <label htmlFor="date">Date</label>
               <input id="date" name="date" type="date" defaultValue={date} min={toDateInput(now)} required />
             </div>
-            <div className="field">
+            <div className="field ap-when">
               <label htmlFor="time">Time</label>
               <input id="time" name="time" type="time" defaultValue={time} required />
             </div>

@@ -376,7 +376,7 @@ label { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 8px
 .hint { font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 4px; }
 input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"],
 input[type="time"], input[type="tel"], input[type="search"], input[type="url"], select, textarea {
-  width: 100%; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+  box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius);
   background-color: var(--surface); font: inherit; color: var(--ink); min-height: 48px; transition: border-color 0.15s, box-shadow 0.15s;
 }
 select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2376665b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; }
@@ -398,12 +398,12 @@ input:user-invalid, textarea:user-invalid { border-color: var(--red); }
 .chip-link { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 8px 16px; font-weight: 500; font-size: 0.86rem; background: var(--surface); text-decoration: none; color: var(--ink-2); transition: border-color 0.15s, color 0.15s, background-color 0.15s; }
 .chip-link:hover { border-color: var(--ink-2); color: var(--ink); }
 .chip-link[aria-current="true"] { background: var(--ember-soft); color: var(--ember-ink); border-color: var(--ember); }
-.form-grid { display: grid; gap: 0 16px; grid-template-columns: 1fr 1fr; }
+.form-grid { display: grid; gap: 0 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .form-grid .full { grid-column: 1 / -1; }
 .form-grid > * { min-width: 0; }
 @media (min-width: 800px) {
-  .form-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
-  .form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .form-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .form-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .form-grid .span-2 { grid-column: span 2; }
   .form-grid .span-3 { grid-column: span 3; }
 }
@@ -528,7 +528,7 @@ a.hcard.hcard-flat:hover strong { text-decoration: underline; text-underline-off
 .search-tabs a, .search-tabs .is-current { white-space: nowrap; }
 .search-tabs .is-current { padding: 8px 16px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: 0.9rem; }
 .search-tabs a:hover { background: var(--surface-2); color: var(--ink); }
-.search-grid { display: grid; gap: 8px; grid-template-columns: 1fr; }
+.search-grid { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
 /* Six cells (five fields + button): 3 x 2 on mid widths, one row from 1180px. */
 @media (min-width: 860px) { .search-grid { grid-template-columns: 1.5fr 1fr 1fr; align-items: end; } }
 @media (min-width: 1180px) { .search-grid { grid-template-columns: 1.7fr 1.1fr 1.1fr 0.9fr 0.9fr auto; } }
@@ -1110,7 +1110,7 @@ details > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
 @media (max-width: 799px) {
   .timeline .step { grid-template-columns: 1fr; }
   .bar-row { grid-template-columns: 96px 1fr 32px; }
-  .form-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
   .card { padding: 20px; }
   main.site-main { padding-top: 24px; }
   .bleed-top { margin-top: -24px; }
@@ -1182,8 +1182,15 @@ table.data td:first-child { white-space: nowrap; }
 /* Signature: table labels as small tickets, matching the booking ticket and the partner portal */
 .chit { display: inline-grid; place-items: center; min-width: 28px; height: 20px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--surface); font-family: var(--mono); font-size: 0.75rem; font-weight: 500; line-height: 1; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ticket .t-body .chit { height: 24px; font-size: 0.875rem; }
-/* Native date and time inputs keep their full value visible in narrow filter columns */
-input[type="date"], input[type="time"] { min-width: 0; padding-right: 8px; }
+/* Native date and time inputs. iOS Safari ignores width: 100% on them (it keeps an intrinsic width and
+   spills out of the column) until the native appearance is reset; the reset keeps the native picker.
+   The value is then left-aligned like every other field, and an empty one keeps its line height. */
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; padding-right: 8px; }
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { min-height: 1.5em; margin: 0; text-align: left; }
+/* Chrome pads the value by 1px top and bottom, which made these 2px taller than their neighbours. */
+input[type="date"]::-webkit-datetime-edit, input[type="time"]::-webkit-datetime-edit,
+input[type="date"]::-webkit-datetime-edit-fields-wrapper, input[type="time"]::-webkit-datetime-edit-fields-wrapper { padding-block: 0; }
+input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { margin-left: 0; padding: 0; }
 
 /* ---------- Autopilot ----------
    Quiet form, one answer. Plan #1 is the moment: a bill-style receipt beside the concierge
@@ -1207,8 +1214,11 @@ input[type="date"], input[type="time"] { min-width: 0; padding-right: 8px; }
 .ap-group legend { float: left; width: 100%; padding: 0; margin: 0 0 16px; font-size: 0.9rem; font-weight: 500; color: var(--ink); }
 .ap-group legend + * { clear: both; }
 .ap-group .ap-legend-hint { margin: -12px 0 12px; }
-.ap-grid { display: grid; gap: 0 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.ap-grid .field { margin-bottom: 16px; }
+/* Bottom-aligned, so inputs in a row stay level when one label wraps */
+.ap-grid { display: grid; gap: 0 16px; align-items: end; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ap-grid .field { min-width: 0; margin-bottom: 16px; }
+/* Narrow phones: a full date no longer fits half a row, so Date and Time each take one. */
+@media (max-width: 389px) { .ap-grid .ap-when { grid-column: 1 / -1; } }
 .ap-grid label, .ap-chips-label { font-size: 0.82rem; font-weight: 500; color: var(--ink-2); margin-bottom: 8px; }
 .ap-chips-label { display: block; }
 .ap-form .chips { gap: 8px; }

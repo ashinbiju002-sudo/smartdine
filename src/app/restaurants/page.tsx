@@ -198,7 +198,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
                 ))}
               </select>
             </div>
-            <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+            <div className="form-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
               <div className="field">
                 <label htmlFor="maxCost">Max ₹ / person</label>
                 <input id="maxCost" name="maxCost" type="number" min={0} step={50} defaultValue={maxCost ?? ""} placeholder="Any" />

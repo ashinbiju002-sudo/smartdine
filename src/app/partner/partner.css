@@ -553,7 +553,7 @@ dialog.pt-dialog .btn-danger-solid:hover { background: #9e2d2d; border-color: #9
 .pt-dish details > summary { list-style: none; }
 .pt-dish details > summary::-webkit-details-marker { display: none; }
 .pt-edit { border-top: 1px solid var(--line); padding: 16px; background: var(--surface-2); border-radius: 0 0 12px 12px; }
-.pt-edit .form-grid { grid-template-columns: 1fr 1fr; }
+.pt-edit .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* ---------- Deals ---------- */
 .pt-deals { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
@@ -642,6 +642,10 @@ dialog.pt-dialog .btn-danger-solid:hover { background: #9e2d2d; border-color: #9
   .pt-app table.pt-cards td { padding: 0; border: 0; width: auto; }
   .pt-app table.pt-cards td[data-cell="main"] { order: -2; flex: 1 1 calc(100% - 60px); min-width: 0; }
   .pt-app table.pt-cards td[data-cell="menu"] { order: -1; flex: none; }
+  /* The menu button can wrap to the left edge, so its panel lines up with the card row, not the button. */
+  .pt-app table.pt-cards tr { position: relative; }
+  .pt-app table.pt-cards .pt-row-menu { position: static; }
+  .pt-app table.pt-cards .pt-row-menu .pt-pop-panel { top: auto; right: 16px; margin-top: 8px; }
   .pt-app table.pt-cards td[data-cell="meta"] { flex: none; font-size: 0.8125rem; color: var(--muted); text-align: left; }
   .pt-app table.pt-cards td[data-cell="meta"]::before { content: attr(data-label) ": "; color: var(--muted); }
 }
