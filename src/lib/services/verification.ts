@@ -6,6 +6,7 @@ import { z } from "zod";
 import { inBackground } from "../background";
 import { prisma, type Tx } from "../db";
 import { appUrl, sendEmail } from "../email";
+import { emailCodesAvailable } from "./contactCodes";
 import { parseHM } from "../logic/time";
 import {
   adminTransition,
@@ -347,7 +348,8 @@ export type StepKey = "contact" | "restaurant" | "documents";
 export function submissionProblems(app: PartnerApplication, owner: Pick<User, "emailVerifiedAt" | "phone">, docs: PartnerDocument[]): Record<StepKey, string[]> {
   return {
     contact: [
-      ...(owner.emailVerifiedAt ? [] : ["Verify your business email."]),
+      // Without a mail server no code can be sent: the address stays "Not verified" and administrators see that.
+      ...(owner.emailVerifiedAt || !emailCodesAvailable() ? [] : ["Verify your business email."]),
       ...(normaliseMobile(owner.phone ?? "") ? [] : ["Add a valid mobile number."]),
       ...(app.designation ? [] : ["Say whether you are the owner or an authorised representative."]),
     ],

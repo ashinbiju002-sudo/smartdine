@@ -13,7 +13,8 @@ Manual (run after `npm run db:reset`; status: [ ] not yet run):
 - [ ] Admin suspends a user, who can no longer sign in, and whose existing session ends.
 
 ## Partner onboarding and approval
-- [ ] Register at `/register/partner`: a wrong email code is refused, the real one is accepted.
+- [ ] With SMTP set, register at `/register/partner`: a wrong email code is refused, the real one is accepted.
+- [ ] Without SMTP: no code is asked for, the application can be submitted, and the admin sees "Not verified".
 - [ ] Save a half-finished form, sign out and in: the draft is still there.
 - [ ] Upload a document, submit: status Pending verification, not in `/restaurants`, booking disabled, editing locked.
 - [ ] A diner and a signed-out visitor cannot open `/documents/[id]`.

@@ -75,8 +75,9 @@ Edit `prisma/schema.prisma`, add a folder with a `migration.sql` under `prisma/m
    (the same value as in `.env`, or existing QR codes stop working). Optional: `GEMINI_API_KEY`,
    `SMARTDINE_AI_MODEL`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and
    `APP_URL` (your site's address, for links in emails).
-   Partner applications also need `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, the `SMTP_` settings and
-   `MAIL_FROM`: without email an applicant cannot verify their address, so cannot submit.
+   Partner applications also need `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET`.
+   Email (the `SMTP_` settings and `MAIL_FROM`) is optional: without it applicants can still submit, and
+   administrators see their address marked "Not verified".
 3. Preview deployments would use live data if they had these variables; give them a separate Supabase project.
 4. Change the demo account passwords, then deploy. Migrations are not run by the build: run `npm run db:migrate` first.
 
@@ -181,7 +182,7 @@ rates. Every plan shows its reasons, its warnings and the score for each factor.
 | Feature | Status |
 |---|---|
 | Auth, roles, admin approval/suspension | Working |
-| Partner applications, document review, Verified badge | Working (needs Supabase Storage and SMTP settings) |
+| Partner applications, document review, Verified badge | Working (needs Supabase Storage; email codes need SMTP settings) |
 | Discovery, filters, pagination, comparison (2-4 restaurants) | Working |
 | Reservations: slots, capacity matching, modify/cancel with cutoff | Working |
 | SmartDine Autopilot: constraints, ranking, reasons, editable plan, confirm, book with pre-order | Working |

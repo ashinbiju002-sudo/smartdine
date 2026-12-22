@@ -36,7 +36,7 @@ export const metadata = { title: "Verify your restaurant · Partner" };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const HEAD: Record<string, [string, string]> = {
-  contact: ["Verify your contact details", "We use these to reach you about your application."],
+  contact: ["Your contact details", "We use these to reach you about your application."],
   restaurant: ["Tell us about your restaurant", "Diners see the name, address, cuisines, hours and photos once you are listed."],
   documents: ["Add your business documents", "Only you and SmartDine administrators can open these. They are never shown to diners."],
   review: ["Check and submit", "Correct anything that is wrong before you submit."],
@@ -86,7 +86,7 @@ async function Contact({ user, app }: { user: User; app: PartnerApplication }) {
         {user.emailVerifiedAt ? null : (
           <>
             {!available ? (
-              <Alert tone="warn">Email verification is not available yet, so applications cannot be submitted. You can complete the other steps now; your progress is saved.</Alert>
+              <p className="hint">Check that this address is right. We do not verify email addresses yet, so an administrator may call you to confirm your details.</p>
             ) : code ? (
               <form action={confirmEmailCodeAction} className="vf-code">
                 <div className="field">
@@ -328,7 +328,7 @@ function Review({ user, app, docs, photos, problems }: { user: User; app: Partne
   );
   return (
     <>
-      {block("contact", "Contact", rows([["Name", user.name], ["Role", app.designation === "OWNER" ? "Owner" : app.designation ? "Authorised representative" : ""], ["Business email", `${user.email}${user.emailVerifiedAt ? " (verified)" : ""}`], ["Mobile", normaliseMobile(user.phone ?? "") ?? user.phone]]))}
+      {block("contact", "Contact", rows([["Name", user.name], ["Role", app.designation === "OWNER" ? "Owner" : app.designation ? "Authorised representative" : ""], ["Business email", `${user.email}${user.emailVerifiedAt ? " (verified)" : " (not verified)"}`], ["Mobile", normaliseMobile(user.phone ?? "") ?? user.phone]]))}
       {block("restaurant", "Restaurant", rows([
         ["Name", app.name], ["Business type", BUSINESS_TYPES[app.businessType]], ["Address", [app.addressLine, app.area, app.city, app.state, app.pincode].filter(Boolean).join(", ")],
         ["Map location", app.latitude !== null && app.longitude !== null ? <a href={`https://www.openstreetmap.org/?mlat=${app.latitude}&mlon=${app.longitude}#map=17/${app.latitude}/${app.longitude}`} target="_blank" rel="noreferrer">Check on the map</a> : ""],

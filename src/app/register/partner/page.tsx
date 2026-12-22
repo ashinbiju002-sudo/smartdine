@@ -1,3 +1,4 @@
+import { emailCodesAvailable } from "@/lib/services/contactCodes";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { registerPartnerAction } from "@/app/actions/verification";
@@ -38,7 +39,7 @@ export default async function PartnerRegisterPage({ searchParams }: Props) {
             <div className="field">
               <label htmlFor="email">Business email</label>
               <input id="email" name="email" type="email" autoComplete="email" required maxLength={120} aria-describedby="email-hint" />
-              <p className="hint" id="email-hint">We send a code here to verify it</p>
+              <p className="hint" id="email-hint">{emailCodesAvailable() ? "We send a code here to verify it" : "You sign in with this address"}</p>
             </div>
             <div className="field">
               <label htmlFor="phone">Mobile number</label>

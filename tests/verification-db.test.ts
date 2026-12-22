@@ -90,6 +90,20 @@ describe("applying", () => {
     expect((await status(app)).restaurant).toMatchObject({ status: "DRAFT", verifiedAt: null });
   });
 
+  it("accepts an unverified email only when no codes can be sent, and never marks it verified", async () => {
+    const x = await ready();
+    await prisma.user.update({ where: { id: x.owner.id }, data: { emailVerifiedAt: null } });
+    expect(await v.submitApplication(x.owner, true)).toMatchObject({ ok: false, error: "Verify your business email." });
+    state.email = false;
+    try {
+      expect(await v.submitApplication(x.owner, true)).toMatchObject({ ok: true });
+    } finally {
+      state.email = true;
+    }
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: x.owner.id } })).emailVerifiedAt).toBeNull();
+    expect(await status(x.app)).toMatchObject({ status: "PENDING" });
+  });
+
   it("refuses to submit without a verified email, complete documents or accepted terms", async () => {
     const x = await ready();
     expect(await v.submitApplication(x.owner, false)).toMatchObject({ ok: false, error: expect.stringMatching(/terms/) });

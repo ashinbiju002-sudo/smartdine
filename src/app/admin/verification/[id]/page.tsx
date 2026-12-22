@@ -142,6 +142,9 @@ export default async function AdminApplicationPage({ params, searchParams }: Pro
                 {actions.includes("START_REVIEW") ? (
                   <form action={decideAction}>{hidden("START_REVIEW")}<ConfirmSubmit className="btn btn-block">Start review</ConfirmSubmit><p className="hint">Locks the application and tells the partner.</p></form>
                 ) : null}
+                {actions.includes("APPROVE") && !app.owner.emailVerifiedAt ? (
+                  <p className="hint">The email and mobile number are not verified. Call the restaurant on a number you find independently before approving.</p>
+                ) : null}
                 {actions.includes("APPROVE") ? (
                   <form action={decideAction}>
                     {hidden("APPROVE")}
