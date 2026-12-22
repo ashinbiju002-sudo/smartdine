@@ -21,11 +21,14 @@ import { logActivity } from "../activity";
 import { triggerRecovery } from "./recovery";
 import { sendBookingEmails } from "./bookingEmails";
 import { settlePayments } from "./payments";
+import { ensurePass } from "./qrPass";
 import { SEAT_EARLY_MIN, canMarkNoShow, canSeatNow } from "../logic/seating";
 
-export { canMarkNoShow, canSeatNow } from "../logic/seating";
+import { ACTIVE_STATUSES } from "../logic/status";
 
-export const ACTIVE_STATUSES = ["CONFIRMED", "SEATED"];
+export { canMarkNoShow, canSeatNow } from "../logic/seating";
+export { ACTIVE_STATUSES } from "../logic/status";
+
 export const MAX_PARTY = 20;
 /** Neighbouring bookings this far either side are loaded so the allocator can pack tables. */
 const NEIGHBOUR_WINDOW_MIN = 240;
@@ -220,6 +223,7 @@ export async function createReservation(input: CreateReservationInput): Promise<
           partySize: input.partySize,
           notes: (input.notes ?? "").slice(0, 300),
           source: input.source ?? "DIRECT",
+          depositPerGuest: r.depositPerGuest,
         },
       });
       await notify(
@@ -242,6 +246,7 @@ export async function createReservation(input: CreateReservationInput): Promise<
       return created;
     }));
     // After commit, without holding up the response; email failures never affect the booking
+    await ensurePass(reservation.id);
     void sendBookingEmails(reservation.id);
     return ok(reservation);
   } catch (err) {
@@ -284,7 +289,10 @@ export async function modifyReservation(
       if (!withinHours(newStartAt, r.diningMinutes, toDateInput(newStartAt), r.openTime, r.closeTime)) {
         throw new BusinessError("That time is outside the restaurant's opening hours.");
       }
-      const endAt = addMinutes(newStartAt, r.diningMinutes);
+      // A new time clears a running-late report; a change of party size keeps it and its longer hold.
+      const moved = newStartAt.getTime() !== res.startAt.getTime();
+      const late = moved ? 0 : res.lateByMin;
+      const endAt = addMinutes(newStartAt, r.diningMinutes + late);
       // Same rule as a new booking: the diner cannot hold two overlapping reservations.
       const clash = await tx.reservation.findFirst({
         where: {
@@ -310,8 +318,25 @@ export async function modifyReservation(
       if (!table) throw new BusinessError(`No table for ${newPartySize} is free at that time.`);
       const result = await tx.reservation.update({
         where: { id: res.id },
-        data: { startAt: newStartAt, endAt, partySize: newPartySize, tableId: table.id },
+        data: { startAt: newStartAt, endAt, qrExpiresAt: endAt, partySize: newPartySize, tableId: table.id, ...(moved ? { lateByMin: 0, lateReportedAt: null } : {}) },
       });
+      // Courses the kitchen has not started keep their place relative to the arrival.
+      const shiftMs = newStartAt.getTime() - addMinutes(res.startAt, res.lateByMin - late).getTime();
+      if (shiftMs !== 0) {
+        const by = (d: Date) => new Date(d.getTime() + shiftMs);
+        const tasks = await tx.servingTask.findMany({ where: { status: "PENDING", order: { reservationId: res.id, status: { in: ["CONFIRMED", "PREPARING"] } } } });
+        for (const t of tasks) {
+          await tx.servingTask.update({
+            where: { id: t.id },
+            data: { targetServeAt: by(t.targetServeAt), suggestedStartAt: by(t.suggestedStartAt), overrideStartAt: t.overrideStartAt ? by(t.overrideStartAt) : null },
+          });
+        }
+        // The order's own time is not moved by a late report, so it follows the booked time only.
+        const bookedShift = newStartAt.getTime() - res.startAt.getTime();
+        for (const o of await tx.order.findMany({ where: { reservationId: res.id, status: "CONFIRMED", targetServeAt: { not: null } } })) {
+          await tx.order.update({ where: { id: o.id }, data: { targetServeAt: new Date(o.targetServeAt!.getTime() + bookedShift) } });
+        }
+      }
       await notify(
         r.ownerId,
         "BOOKING",
@@ -364,7 +389,7 @@ export async function cancelReservation(reservationId: string, actor: User): Pro
 
 function cancelTx(res: Reservation & { restaurant: Restaurant }, actor: User, isCustomer: boolean): Promise<Reservation> {
   return prisma.$transaction(async (tx) => {
-    const changed = await tx.reservation.updateMany({ where: { id: res.id, status: "CONFIRMED" }, data: { status: "CANCELLED" } });
+    const changed = await tx.reservation.updateMany({ where: { id: res.id, status: "CONFIRMED" }, data: { status: "CANCELLED", ...REVOKED_PASS } });
     if (changed.count === 0) throw new BusinessError("This reservation was just updated. Refresh and try again.");
     const r = await tx.reservation.findUniqueOrThrow({ where: { id: res.id } });
     await tx.order.updateMany({ where: { reservationId: res.id, status: "CONFIRMED" }, data: { status: "CANCELLED" } });
@@ -378,8 +403,15 @@ function cancelTx(res: Reservation & { restaurant: Restaurant }, actor: User, is
   });
 }
 
+/**
+ * Kills the QR pass. The nonce goes, so the code can never be shown again. The hash stays only so
+ * the scanner can answer "cancelled" instead of "unknown code"; the status check refuses it either way.
+ */
+const REVOKED_PASS = { qrNonce: null };
+
 const PARTNER_TRANSITIONS: Record<string, string[]> = {
-  CONFIRMED: ["SEATED", "NO_SHOW"],
+  CONFIRMED: ["SEATED", "NO_SHOW"], // checking in goes through services/checkin.ts
+  CHECKED_IN: ["SEATED"],
   SEATED: ["COMPLETED"],
 };
 
@@ -433,7 +465,7 @@ export async function reportRunningLate(reservationId: string, customer: User, n
 
       const result = await tx.reservation.update({
         where: { id: res.id },
-        data: { endAt: hold.endAt, tableId: table.id, lateByMin: newLateMin, lateReportedAt: newLateMin > 0 ? now : null },
+        data: { endAt: hold.endAt, qrExpiresAt: hold.endAt, tableId: table.id, lateByMin: newLateMin, lateReportedAt: newLateMin > 0 ? now : null },
       });
 
       // Courses not yet started follow the guest; ones already cooking stay where they are.
@@ -473,18 +505,18 @@ export async function reportRunningLate(reservationId: string, customer: User, n
   }
 }
 
-export async function setReservationStatus(reservationId: string, restaurantId: string, status: string): Promise<Result> {
+export async function setReservationStatus(reservationId: string, restaurantId: string, status: string, staffId: string): Promise<Result> {
   const res = await prisma.reservation.findUnique({ where: { id: reservationId } });
   if (!res || res.restaurantId !== restaurantId) return fail("Reservation not found.");
   if (!(PARTNER_TRANSITIONS[res.status] ?? []).includes(status)) {
     return fail(`Cannot change a ${res.status.toLowerCase()} reservation to ${status.toLowerCase()}.`);
   }
   const now = new Date();
-  if (status === "SEATED" && !canSeatNow(res.startAt, res.endAt, now)) {
+  if (status === "SEATED" && res.status === "CONFIRMED" && !canSeatNow(res.startAt, res.endAt, now)) {
     return fail(
       now < res.startAt
         ? `This party can be seated from ${fmtDateTime(addMinutes(res.startAt, -SEAT_EARLY_MIN))}.`
-        : "This booking has already ended. Mark it completed or as a no-show instead.",
+        : "This booking has already ended. Mark it as a no-show instead.",
     );
   }
   if (status === "NO_SHOW" && !canMarkNoShow(res.startAt, now, res.lateByMin)) {
@@ -494,8 +526,15 @@ export async function setReservationStatus(reservationId: string, restaurantId: 
         : `A no-show can be recorded after the booked time (${fmtDateTime(res.startAt)}).`,
     );
   }
+  // Seating a guest who was not scanned also records their arrival.
+  const extra =
+    status === "SEATED"
+      ? { seatedAt: now, ...(res.checkedInAt ? {} : { checkedInAt: now, checkedInById: staffId }) }
+      : status === "NO_SHOW"
+        ? REVOKED_PASS
+        : {};
   // Conditional update: a concurrent status change cannot be overwritten.
-  const changed = await prisma.reservation.updateMany({ where: { id: res.id, status: res.status }, data: { status } });
+  const changed = await prisma.reservation.updateMany({ where: { id: res.id, status: res.status }, data: { status, ...extra } });
   if (changed.count === 0) return fail("This reservation was just updated by someone else. Refresh and try again.");
   if (status === "NO_SHOW") {
     // Pre-orders the kitchen has not started are released for a no-show.

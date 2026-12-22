@@ -1,3 +1,4 @@
+import { ACTIVE_STATUSES } from "@/lib/logic/status";
 import type { ReactNode } from "react";
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -52,7 +53,7 @@ async function itemsFor(user: User): Promise<{ title: string; items: NavItem[]; 
     };
   }
   const [upcoming, unread] = await Promise.all([
-    prisma.reservation.count({ where: { customerId: user.id, status: { in: ["CONFIRMED", "SEATED"] }, endAt: { gt: new Date() } } }),
+    prisma.reservation.count({ where: { customerId: user.id, status: { in: ACTIVE_STATUSES }, endAt: { gt: new Date() } } }),
     prisma.notification.count({ where: { userId: user.id, read: false } }),
   ]);
   return {

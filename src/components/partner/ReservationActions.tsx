@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { partnerCancelReservationAction, reservationStatusAction } from "@/app/actions/partner";
+import { checkInReservationAction, partnerCancelReservationAction, reservationStatusAction, undoCheckInAction } from "@/app/actions/partner";
 import { SEAT_EARLY_MIN, canMarkNoShow, canSeatNow } from "@/lib/logic/seating";
 import { fmtTime } from "@/lib/format";
 import { toDateInput } from "@/lib/logic/time";
@@ -38,7 +38,8 @@ function StatusForm({ id, status, back, children, className, confirm, title, con
  * destructive cancel, in a row menu behind a confirmation.
  */
 export function ReservationActions({ res, back, now = new Date(), showPrimary = true }: { res: Res; back: string; now?: Date; showPrimary?: boolean }) {
-  const seatable = res.status === "CONFIRMED" && canSeatNow(res.startAt, res.endAt, now);
+  const arriving = res.status === "CONFIRMED" && canSeatNow(res.startAt, res.endAt, now);
+  const seatable = arriving || res.status === "CHECKED_IN";
   const noShow = res.status === "CONFIRMED" && canMarkNoShow(res.startAt, now, res.lateByMin ?? 0);
   const detailHref = `/partner/reservations?date=${toDateInput(res.startAt)}&open=${res.id}`;
   return (
@@ -65,6 +66,24 @@ export function ReservationActions({ res, back, now = new Date(), showPrimary = 
         <Link className="pt-pop-item" href={detailHref} scroll={false}>
           <Icon name="eye" /> View details
         </Link>
+        {arriving ? (
+          <form action={checkInReservationAction}>
+            <input type="hidden" name="reservationId" value={res.id} />
+            <input type="hidden" name="back" value={back} />
+            <ConfirmSubmit className="pt-pop-item">
+              <Icon name="check" /> Check in, seat later
+            </ConfirmSubmit>
+          </form>
+        ) : null}
+        {res.status === "CHECKED_IN" ? (
+          <form action={undoCheckInAction}>
+            <input type="hidden" name="reservationId" value={res.id} />
+            <input type="hidden" name="back" value={back} />
+            <ConfirmSubmit className="pt-pop-item">
+              <Icon name="refresh" /> Undo check-in
+            </ConfirmSubmit>
+          </form>
+        ) : null}
         {res.status === "CONFIRMED" ? (
           <StatusForm id={res.id} status="SEATED" back={back} className="pt-pop-item" disabled={!seatable}>
             <Icon name="table" /> {seatable ? "Check in & seat" : now >= res.endAt ? "Seating window has passed" : `Check in from ${fmtTime(new Date(res.startAt.getTime() - SEAT_EARLY_MIN * 60_000))}`}

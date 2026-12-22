@@ -111,6 +111,9 @@ export default async function KitchenPage({ searchParams }: Props) {
                           {o.customer.name}
                           {o.reservation ? ` · ${o.reservation.partySize} guests` : ""}
                         </span>
+                        {o.reservation?.status === "CHECKED_IN" || o.reservation?.status === "SEATED" ? (
+                          <span className="badge badge-green">{o.reservation.status === "SEATED" ? "Seated" : "Guest arrived"}</span>
+                        ) : null}
                         {o.reservation && o.reservation.lateByMin > 0 && o.reservation.status === "CONFIRMED" ? (
                           <span className="late-note" title="Reported by the guest; courses not started were retimed">
                             Guest +{o.reservation.lateByMin} min

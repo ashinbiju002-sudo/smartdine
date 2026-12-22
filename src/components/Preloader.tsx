@@ -13,37 +13,32 @@ import { useEffect } from "react";
  */
 
 const STORAGE_KEY = "sd-preloaded";
-const MIN_VISIBLE_MS = 1600; // the draw-on settles at ~1.4 s; this stops fast loads from flashing it
-const FAILSAFE_MS = 6000; // always reveal the page by now, even if `load` never fires
-const EXIT_MS = 700;
+const MIN_VISIBLE_MS = 1000; // the draw-on settles at ~0.95 s; this stops fast loads from flashing it
+const FAILSAFE_MS = 2000; // always reveal the page by now, even if the app bundle is still loading
+const EXIT_MS = 450;
 
-/** Runs before first paint. Kept tiny and defensive: any error simply means no preloader. */
-export const PRELOADER_SCRIPT = `try{if(!sessionStorage.getItem("${STORAGE_KEY}")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("sd-preload");sessionStorage.setItem("${STORAGE_KEY}","1")}}catch(e){}`;
+/**
+ * Runs before first paint. Kept tiny and defensive: any error simply means no preloader.
+ * The failsafe lives here, not in React, so a slow bundle (dev mode, slow mobile networks) cannot hold the overlay.
+ */
+export const PRELOADER_SCRIPT = `try{if(!sessionStorage.getItem("${STORAGE_KEY}")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var r=document.documentElement;r.classList.add("sd-preload");sessionStorage.setItem("${STORAGE_KEY}","1");setTimeout(function(){if(!r.classList.contains("sd-preload")||r.classList.contains("sd-preload-out"))return;r.classList.add("sd-preload-out");setTimeout(function(){r.classList.remove("sd-preload","sd-preload-out")},${EXIT_MS})},${FAILSAFE_MS})}}catch(e){}`;
 
 export function Preloader() {
   useEffect(() => {
     const root = document.documentElement;
     if (!root.classList.contains("sd-preload")) return;
 
-    let done = false;
     const timers: number[] = [];
     const hide = () => {
-      if (done) return;
-      done = true;
+      if (!root.classList.contains("sd-preload") || root.classList.contains("sd-preload-out")) return;
       root.classList.add("sd-preload-out");
       timers.push(window.setTimeout(() => root.classList.remove("sd-preload", "sd-preload-out"), EXIT_MS));
     };
+    // The page is interactive once this effect runs (hydration done), so don't wait for images and fonts (`load`).
     // performance.now() counts from navigation start, so the hold is measured from the first request.
-    const hideAfterHold = () => timers.push(window.setTimeout(hide, Math.max(0, MIN_VISIBLE_MS - performance.now())));
+    timers.push(window.setTimeout(hide, Math.max(0, MIN_VISIBLE_MS - performance.now())));
 
-    timers.push(window.setTimeout(hide, Math.max(0, FAILSAFE_MS - performance.now())));
-    if (document.readyState === "complete") hideAfterHold();
-    else window.addEventListener("load", hideAfterHold, { once: true });
-
-    return () => {
-      window.removeEventListener("load", hideAfterHold);
-      timers.forEach((t) => window.clearTimeout(t));
-    };
+    return () => timers.forEach((t) => window.clearTimeout(t));
   }, []);
 
   return (

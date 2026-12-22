@@ -13,6 +13,7 @@ import { Icon } from "@/components/Icon";
 import { RestaurantCard } from "@/components/RestaurantCard";
 import { SmartDineHero } from "@/components/smartdine-hero";
 import { HomeBanner } from "@/components/HomeBanner";
+import { HeaderSearchReveal } from "@/components/HeaderSearchReveal";
 import { Cover, Flash, Stars, initials } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -84,6 +85,7 @@ export default async function HomePage({ searchParams }: Props) {
   const avgRating = restaurants.filter((r) => r.ratingCount).reduce((s, r, _, arr) => s + r.rating / arr.length, 0);
   const defaultTime = `${String(Math.min(21, Math.max(12, now.getHours() + 1))).padStart(2, "0")}:00`;
   const personal = user?.role === "CUSTOMER";
+  const areas = [...new Set(restaurants.map((r) => r.area))].sort((a, b) => a.localeCompare(b));
 
   return (
     <div className="stack-lg">
@@ -92,7 +94,8 @@ export default async function HomePage({ searchParams }: Props) {
       {/* Banner: terracotta carousel, with the booking search overlapping its lower edge */}
       <div>
         <HomeBanner />
-        <div className="home-search">
+        <div className="home-search" id="home-booking">
+        <HeaderSearchReveal target="#home-booking" />
         <form action="/restaurants" method="get" className="search-panel" role="search" aria-label="Find a table">
           <div className="search-tabs">
             <span className="is-current" aria-current="true">
@@ -104,6 +107,17 @@ export default async function HomePage({ searchParams }: Props) {
             <div className="sf">
               <label htmlFor="hq">Restaurant or cuisine</label>
               <input id="hq" name="q" type="search" placeholder="Kerala, pizza, Malabar…" autoComplete="off" />
+            </div>
+            <div className="sf">
+              <label htmlFor="harea">Location</label>
+              <select id="harea" name="area" defaultValue="">
+                <option value="">All Kochi</option>
+                {areas.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="sf">
               <label htmlFor="hdate">Date</label>
@@ -192,7 +206,7 @@ export default async function HomePage({ searchParams }: Props) {
                 favorite={rec.favorite}
                 openSlots={rec.openSlots}
                 reasons={rec.reasons}
-                match={personal ? rec.score : undefined}
+                match={personal && rec.personalised ? rec.score : undefined}
                 showFavorite={isCustomer}
                 eager={i === 0}
               />
@@ -273,10 +287,11 @@ export default async function HomePage({ searchParams }: Props) {
           </Link>
         </div>
         {liveDeals.length === 0 ? (
-          <div className="empty">
+          <div className="empty empty-row">
             <Icon name="tag" />
-            <strong>No live deals right now</strong>
-            Restaurants usually publish surplus in the late afternoon and evening.
+            <span>
+              <strong>No live deals right now</strong> Restaurants usually publish surplus in the late afternoon and evening
+            </span>
           </div>
         ) : (
           <div className="grid-3">

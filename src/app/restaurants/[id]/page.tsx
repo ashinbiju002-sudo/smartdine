@@ -1,3 +1,4 @@
+import { ACTIVE_STATUSES } from "@/lib/logic/status";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -24,6 +25,7 @@ import { Icon } from "@/components/Icon";
 import { RestaurantCard } from "@/components/RestaurantCard";
 import { Alert, AllergyCaveat, Cover, DietMark, Empty, Estimate, Flash, RatingPill, Stars, initials } from "@/components/ui";
 import { openQueueWhere } from "@/lib/services/queue";
+import { StickyBookBar } from "@/components/StickyBookBar";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -76,7 +78,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
     recommendDishesFor(r.id, user?.role === "CUSTOMER" ? user : null, 3),
     bookingsBetween(prisma, r.id, addMinutes(now, -r.diningMinutes), addMinutes(now, 6 * 60)),
     prisma.reservation.findMany({
-      where: { restaurantId: r.id, status: { in: ["CONFIRMED", "SEATED"] }, startAt: { gte: new Date(`${date}T00:00:00`), lt: new Date(`${date}T23:59:59`) } },
+      where: { restaurantId: r.id, status: { in: ACTIVE_STATUSES }, startAt: { gte: new Date(`${date}T00:00:00`), lt: new Date(`${date}T23:59:59`) } },
       select: { startAt: true, partySize: true },
     }),
   ]);
@@ -266,9 +268,6 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
           {alternatives.length > 0 ? (
             <section aria-labelledby="alts-title">
               <div className="section-head">
-                <div className="eyebrow">
-                  Try instead
-                </div>
                 <h2 id="alts-title">Similar places with a free table</h2>
                 <p>Matched on cuisine, area and price, each with a real free table for {party} near your time.</p>
               </div>
@@ -610,8 +609,8 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
               <div className="info-tile">
                 <Icon name="shield" />
                 <div>
-                  <strong>{r.cancelCutoffMin} min</strong>
-                  <small>free cancellation until</small>
+                  <strong>Up to {r.cancelCutoffMin} min before</strong>
+                  <small>free cancellation</small>
                 </div>
               </div>
             </div>
@@ -706,6 +705,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
           <p className="hint">Last updated {fmtDateTime(r.updatedAt)}</p>
         </aside>
       </div>
+      {bookable ? <StickyBookBar name={r.name} priceLabel={`~${inr(r.avgCostPerPerson)} per person · ${r.area}`} /> : null}
     </div>
   );
 }

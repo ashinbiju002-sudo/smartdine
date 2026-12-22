@@ -37,6 +37,7 @@ export async function PartnerShell({ user, collapsed, children }: { user: User; 
           label: "Workspace",
           items: [
             { href: "/partner", label: "Overview", icon: "dashboard" },
+            { href: "/partner/scan", label: "Scan QR", icon: "scan", reload: true },
             { href: "/partner/reservations", label: "Reservations", icon: "calendar", count: toArrive },
             { href: "/partner/tables", label: "Floor & Tables", icon: "table" },
             { href: "/partner/interior", label: "Interior", icon: "layers" },
@@ -133,6 +134,12 @@ export async function PartnerShell({ user, collapsed, children }: { user: User; 
             <span className="pt-open-text">{op.label}</span>
             <span className="sr-only"> · {op.detail}. Change availability in settings.</span>
           </Link>
+        ) : null}
+        {r ? (
+          // A plain link: the scanner page needs its own response headers to open the camera.
+          <a href="/partner/scan" className="pt-icon-btn pt-scan-btn" aria-label="Scan customer QR" title="Scan customer QR">
+            <Icon name="scan" />
+          </a>
         ) : null}
         <Popover
           label={`Notifications, ${unread} unread`}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "../Icon";
 
-export type PtNavItem = { href: string; label: string; icon: string; count?: number; alert?: boolean };
+export type PtNavItem = { href: string; label: string; icon: string; count?: number; alert?: boolean; /** Full page load: the scanner page has its own camera policy header. */ reload?: boolean };
 export type PtNavGroup = { label: string; items: PtNavItem[] };
 
 /** The single best match, so "/partner" is not also active on "/partner/menu". */
@@ -25,8 +25,10 @@ export function PartnerNav({ groups }: { groups: PtNavGroup[] }) {
           <span className="pt-nav-label" aria-hidden>
             {g.label}
           </span>
-          {g.items.map((i) => (
-            <Link
+          {g.items.map((i) => {
+            const Tag = i.reload ? "a" : Link;
+            return (
+            <Tag
               key={i.href}
               href={i.href}
               className="pt-link"
@@ -37,8 +39,9 @@ export function PartnerNav({ groups }: { groups: PtNavGroup[] }) {
               <Icon name={i.icon} />
               <span className="pt-link-label">{i.label}</span>
               {i.count ? <span className={`pt-count${i.alert ? " is-alert" : ""}`}>{i.count > 99 ? "99+" : i.count}</span> : null}
-            </Link>
-          ))}
+            </Tag>
+            );
+          })}
         </div>
       ))}
     </nav>

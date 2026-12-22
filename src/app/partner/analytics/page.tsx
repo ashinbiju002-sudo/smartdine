@@ -1,3 +1,4 @@
+import { ACTIVE_STATUSES } from "@/lib/logic/status";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requirePartner } from "@/lib/auth";
@@ -27,7 +28,7 @@ export default async function PartnerAnalyticsPage({ searchParams }: Props) {
   // Next-7-days outlook: covers already booked + the 8-week average for that weekday (a baseline, not a guess).
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const upcoming = await prisma.reservation.findMany({
-    where: { restaurantId: r.id, status: { in: ["CONFIRMED", "SEATED"] }, startAt: { gte: start, lt: new Date(start.getTime() + 7 * 86_400_000) } },
+    where: { restaurantId: r.id, status: { in: ACTIVE_STATUSES }, startAt: { gte: start, lt: new Date(start.getTime() + 7 * 86_400_000) } },
     select: { startAt: true, partySize: true },
   });
   const seats = await prisma.restaurantTable.aggregate({ where: { restaurantId: r.id, active: true }, _sum: { capacity: true } });

@@ -59,6 +59,11 @@ export function fetchPayment(paymentId: string): Promise<RzpPayment> {
   return call<RzpPayment>("GET", `/payments/${encodeURIComponent(paymentId)}`);
 }
 
+/** Every payment attempt made against an order. */
+export async function fetchOrderPayments(orderId: string): Promise<RzpPayment[]> {
+  return (await call<{ items?: RzpPayment[] }>("GET", `/orders/${encodeURIComponent(orderId)}/payments`)).items ?? [];
+}
+
 export function capturePayment(paymentId: string, amountInr: number): Promise<RzpPayment> {
   return call<RzpPayment>("POST", `/payments/${encodeURIComponent(paymentId)}/capture`, { amount: toPaise(amountInr), currency: "INR" });
 }

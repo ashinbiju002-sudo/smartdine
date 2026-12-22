@@ -14,6 +14,7 @@ import { joinQueue, leaveQueue } from "@/lib/services/queue";
 import { acceptOffer, declineOffer } from "@/lib/services/recovery";
 import { claimDeal, setDealAlerts } from "@/lib/services/deals";
 import { confirmCheckout, startCheckout } from "@/lib/services/payments";
+import { regeneratePass } from "@/lib/services/qrPass";
 import { safePath } from "@/lib/safe";
 import { MUTABLE_TYPES } from "@/lib/notify";
 import { getCurrentUser } from "@/lib/auth";
@@ -94,8 +95,7 @@ export async function reserveAction(fd: FormData) {
     tableId: str(fd, "tableId") || undefined,
   });
   if (!res.ok) redirect(withMessage(back(fd, fallback), "error", res.error));
-  const deposit = await prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { depositPerGuest: true } });
-  const payHint = deposit?.depositPerGuest ? " Pay the deposit below to finish." : "";
+  const payHint = res.value.depositPerGuest ? " Pay the deposit below to finish." : "";
 
   if (lines.length > 0) {
     const order = await createPreorder(res.value.id, user.id, lines, null);
@@ -329,4 +329,11 @@ export async function confirmPaymentAction(
   });
   if (r.ok) revalidatePath(`/reservations/${r.value.reservationId}`);
   return r.ok ? { ok: true, message: "Payment received. The restaurant will deduct it from your bill." } : { ok: false, message: r.error };
+}
+
+export async function regeneratePassAction(fd: FormData) {
+  const user = await requireUser(["CUSTOMER"]);
+  const id = str(fd, "reservationId");
+  const r = await regeneratePass(id, user);
+  redirect(withMessage(`/reservations/${id}`, r.ok ? "ok" : "error", r.ok ? "New QR code ready. The old one no longer works." : r.error));
 }

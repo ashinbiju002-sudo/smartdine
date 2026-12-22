@@ -6,7 +6,7 @@ import { prisma } from "../db";
 import { bucketize, makeBuckets, pctChange, rate, weekdayHourMatrix, type Bucket, type Range } from "../logic/analytics";
 
 const DAY = 86_400_000;
-const LIVE_STATUSES = ["CONFIRMED", "SEATED", "COMPLETED"];
+const LIVE_STATUSES = ["CONFIRMED", "CHECKED_IN", "SEATED", "COMPLETED"];
 
 export const RANGE_WINDOW_DAYS: Record<Range, number> = { daily: 7, weekly: 28, monthly: 90 };
 

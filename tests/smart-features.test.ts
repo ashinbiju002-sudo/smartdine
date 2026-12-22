@@ -135,6 +135,15 @@ describe("recommendations", () => {
     expect(ranked.map((r) => r.id)).toEqual(["loved", "quiet"]);
   });
 
+  it("never claims the menu suits a diner who has set no diet preferences", () => {
+    const signals = [{ ...base, id: "a", cuisines: "Kerala", dietFit: 1, rating: 3, recentBookings: 0 }];
+    const withPrefs = rankRestaurants(signals, buildTasteProfile([]), { personal: false, hasDietPrefs: true });
+    const noPrefs = rankRestaurants(signals, buildTasteProfile([]), { personal: false, hasDietPrefs: false });
+    expect(withPrefs[0].reasons.join(" ")).toMatch(/suits your preferences/);
+    expect(noPrefs[0].reasons.join(" ")).not.toMatch(/suits your preferences/);
+    expect(noPrefs[0].score).toBe(withPrefs[0].score);
+  });
+
   it("recommends only suitable dishes, most-ordered first", () => {
     const dish = (id: string, over: Partial<DishLite> = {}): DishLite => ({
       id,

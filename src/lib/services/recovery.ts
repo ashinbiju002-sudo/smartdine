@@ -10,9 +10,11 @@ import { notify } from "../notify";
 import { fmtDateTime } from "../format";
 import { BusinessError, fail, ok, type Result } from "../result";
 import { isWriteConflict, withLock } from "../lock";
+import { ACTIVE_STATUSES } from "../logic/status";
 import { bookingsBetween } from "./reservations";
 import { queueSince } from "./queue";
 import { sendBookingEmails } from "./bookingEmails";
+import { ensurePass } from "./qrPass";
 
 async function offerNext(reservationId: string): Promise<void> {
   const res = await prisma.reservation.findUnique({
@@ -46,7 +48,8 @@ async function offerNext(reservationId: string): Promise<void> {
       data: { status: "OFFERED" },
     });
     if (claimed.count === 0) return;
-    const expiresAt = addMinutes(new Date(), res.restaurant.offerWindowMin);
+    // Never later than the slot itself.
+    const expiresAt = new Date(Math.min(addMinutes(new Date(), res.restaurant.offerWindowMin).getTime(), res.startAt.getTime()));
     await tx.cancellationOffer.create({
       data: {
         reservationId: res.id,
@@ -108,6 +111,16 @@ export async function acceptOffer(offerId: string, userId: string): Promise<Resu
       if (!offer || offer.customerId !== userId) throw new BusinessError("Offer not found.");
       if (offer.status !== "PENDING") throw new BusinessError("This offer is no longer open.");
       if (offer.expiresAt < new Date()) throw new BusinessError("This offer has expired.");
+      // The same rules as any new booking.
+      if (offer.startAt <= new Date()) throw new BusinessError("This offer has expired: the slot has already started.");
+      if (offer.restaurant.status !== "APPROVED" || !offer.restaurant.acceptingBookings) {
+        throw new BusinessError("This restaurant is not accepting bookings right now.");
+      }
+      const own = await tx.reservation.findFirst({
+        where: { customerId: userId, status: { in: ACTIVE_STATUSES }, startAt: { lt: offer.endAt }, endAt: { gt: offer.startAt } },
+        include: { restaurant: { select: { name: true } } },
+      });
+      if (own) throw new BusinessError(`You already have a booking at ${own.restaurant.name} at ${fmtDateTime(own.startAt)} that overlaps this time.`);
 
       // Re-check availability atomically before assigning.
       const bookings = await bookingsBetween(tx, offer.restaurantId, offer.startAt, offer.endAt);
@@ -135,6 +148,7 @@ export async function acceptOffer(offerId: string, userId: string): Promise<Resu
           endAt: offer.endAt,
           partySize: party,
           source: "RECOVERY",
+          depositPerGuest: offer.restaurant.depositPerGuest,
         },
       });
       await tx.cancellationOffer.update({ where: { id: offer.id }, data: { status: "ACCEPTED", respondedAt: new Date() } });
@@ -144,6 +158,7 @@ export async function acceptOffer(offerId: string, userId: string): Promise<Resu
       return created.id;
     }));
     if (!reservationId) return fail("Sorry - that slot was just taken. You remain in the queue.");
+    await ensurePass(reservationId);
     void sendBookingEmails(reservationId);
     return ok(reservationId);
   } catch (err) {

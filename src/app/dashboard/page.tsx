@@ -1,3 +1,4 @@
+import { ACTIVE_STATUSES } from "@/lib/logic/status";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -26,7 +27,7 @@ export default async function DashboardPage({ searchParams }: Props) {
 
   const [upcoming, offers, queue, orders, groups, claims, activity, visits, favCount, spend, recs] = await Promise.all([
     prisma.reservation.findMany({
-      where: { customerId: user.id, status: { in: ["CONFIRMED", "SEATED"] }, endAt: { gt: now } },
+      where: { customerId: user.id, status: { in: ACTIVE_STATUSES }, endAt: { gt: now } },
       include: { restaurant: true, table: true, orders: { where: { status: { not: "CANCELLED" } } } },
       orderBy: { startAt: "asc" },
       take: 5,
@@ -61,7 +62,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   return (
     <>
       <PageHeader
-        eyebrow="My dining"
+       
         title="Overview"
         subtitle="Your bookings, queue, pre-orders and picks, all in one place"
         action={
@@ -155,8 +156,13 @@ export default async function DashboardPage({ searchParams }: Props) {
                   <Icon name="utensils" /> Pre-order food
                 </Link>
               ) : null}
-              <Link className="btn btn-sm" href={`/reservations/${next.id}`}>
-                Manage booking <Icon name="arrowRight" />
+              {next.status === "CONFIRMED" ? (
+                <Link className="btn btn-sm" href={`/reservations/${next.id}#pass`}>
+                  <Icon name="qr" /> Show QR pass
+                </Link>
+              ) : null}
+              <Link className="btn btn-ghost btn-sm" href={`/reservations/${next.id}`}>
+                Manage booking
               </Link>
             </div>
           </div>
@@ -201,24 +207,6 @@ export default async function DashboardPage({ searchParams }: Props) {
             </section>
           ) : null}
 
-          {recs.length > 0 ? (
-            <section>
-              <div className="section-title">
-                <div className="section-head" style={{ margin: 0 }}>
-                  <div className="eyebrow">
-                    Recommended for you
-                  </div>
-                  <h2>Where to eat next</h2>
-                  <p>From your visits, favourites, reviews and diet settings. Each pick shows why.</p>
-                </div>
-              </div>
-              <div className="grid-auto">
-                {recs.map((r) => (
-                  <RestaurantCard key={r.restaurant.id} r={r.restaurant} favorite={r.favorite} openSlots={r.openSlots} reasons={r.reasons} match={r.score} />
-                ))}
-              </div>
-            </section>
-          ) : null}
 
           {queue.length > 0 ? (
             <section className="card">
@@ -379,6 +367,23 @@ export default async function DashboardPage({ searchParams }: Props) {
           </section>
         </aside>
       </div>
+
+      {/* Full width so three picks sit in one row instead of 2 + an orphan in the narrow column */}
+      {recs.length > 0 ? (
+        <section style={{ marginTop: 40 }}>
+          <div className="section-title">
+            <div className="section-head" style={{ margin: 0 }}>
+              <h2>Where to eat next</h2>
+              <p>From your visits, favourites, reviews and diet settings. Each pick shows why.</p>
+            </div>
+          </div>
+          <div className="grid-3">
+            {recs.map((r) => (
+              <RestaurantCard key={r.restaurant.id} r={r.restaurant} favorite={r.favorite} openSlots={r.openSlots} reasons={r.reasons} match={r.personalised ? r.score : undefined} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }

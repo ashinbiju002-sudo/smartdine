@@ -5,6 +5,7 @@ import { prisma } from "../db";
 import { maxCapacity } from "../logic/availability";
 import { ruleBasedWait } from "../logic/queue";
 import { minutesBetween } from "../logic/time";
+import { withLock } from "../lock";
 import { notify } from "../notify";
 import { fail, ok, type Result } from "../result";
 
@@ -31,11 +32,12 @@ export async function joinQueue(
   if (partySize > maxCapacity(r.tables)) {
     return fail(`Parties of ${partySize} can't be seated here (largest table seats ${maxCapacity(r.tables)}).`);
   }
-  const existing = await prisma.waitlistEntry.findFirst({
-    where: { restaurantId, customerId, ...openQueueWhere() },
+  // One at a time per diner, so a double tap cannot add two entries.
+  const entry = await withLock(`queue:${restaurantId}:${customerId}`, async () => {
+    const existing = await prisma.waitlistEntry.findFirst({ where: { restaurantId, customerId, ...openQueueWhere() } });
+    return existing ? null : prisma.waitlistEntry.create({ data: { restaurantId, customerId, partySize, preferredAt } });
   });
-  if (existing) return fail("You are already in this restaurant's queue.");
-  const entry = await prisma.waitlistEntry.create({ data: { restaurantId, customerId, partySize, preferredAt } });
+  if (!entry) return fail("You are already in this restaurant's queue.");
   await notify(r.ownerId, "QUEUE", "New queue entry", `Party of ${partySize} joined the queue.`, "/partner");
   return ok(entry);
 }
@@ -90,13 +92,13 @@ export async function staffQueueAction(
   const entry = await prisma.waitlistEntry.findUnique({ where: { id: entryId }, include: { restaurant: true } });
   if (!entry || entry.restaurantId !== restaurantId) return fail("Queue entry not found.");
   if (!["WAITING", "NOTIFIED"].includes(entry.status)) return fail("This entry has an open offer or is closed.");
+  // Conditional: an offer or another staff member may have changed the entry since it was read.
+  const status = action === "notify" ? "NOTIFIED" : action === "seat" ? "SEATED" : "CANCELLED";
+  const changed = await prisma.waitlistEntry.updateMany({ where: { id: entryId, status: entry.status }, data: { status } });
+  if (changed.count === 0) return fail("This entry was just updated. Refresh and try again.");
   if (action === "notify") {
-    await prisma.waitlistEntry.update({ where: { id: entryId }, data: { status: "NOTIFIED" } });
     await notify(entry.customerId, "QUEUE", "Your table is ready", `${entry.restaurant.name} is ready to seat your party of ${entry.partySize}. Please come to the host stand.`, "/dashboard");
-  } else if (action === "seat") {
-    await prisma.waitlistEntry.update({ where: { id: entryId }, data: { status: "SEATED" } });
-  } else {
-    await prisma.waitlistEntry.update({ where: { id: entryId }, data: { status: "CANCELLED" } });
+  } else if (action === "remove") {
     await notify(entry.customerId, "QUEUE", "Removed from queue", `${entry.restaurant.name} closed your queue entry.`, "/dashboard");
   }
   return ok(undefined);

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { ON_SITE_STATUSES } from "@/lib/logic/status";
 import { requirePartner } from "@/lib/auth";
 import { fmtTime, sp } from "@/lib/format";
 import { toDateInput } from "@/lib/logic/time";
@@ -30,7 +31,7 @@ export default async function PartnerTablesPage({ searchParams }: Props) {
       where: {
         restaurantId: restaurant.id,
         OR: [
-          { status: "SEATED", startAt: { gte: new Date(now.getTime() - 12 * 3_600_000) } },
+          { status: { in: ON_SITE_STATUSES }, startAt: { gte: new Date(now.getTime() - 12 * 3_600_000) } },
           { status: "CONFIRMED", endAt: { gt: now }, startAt: { lt: endOfDay } },
         ],
       },
@@ -129,7 +130,7 @@ export default async function PartnerTablesPage({ searchParams }: Props) {
                   {[...byZone.values()].flat().map((t) => {
                     const st = states[t.id];
                     const seated = bookings.find((b) => b.tableId === t.id && b.status === "SEATED");
-                    const next = bookings.find((b) => b.tableId === t.id && b.status === "CONFIRMED");
+                    const next = bookings.find((b) => b.tableId === t.id && (b.status === "CHECKED_IN" || b.status === "CONFIRMED"));
                     const formId = `t-${t.id}`;
                     return (
                       <tr key={t.id} style={!t.active ? { background: "var(--surface-2)" } : undefined}>
@@ -155,7 +156,7 @@ export default async function PartnerTablesPage({ searchParams }: Props) {
                             </small>
                           ) : next ? (
                             <Link href={`/partner/reservations?date=${toDateInput(next.startAt)}&open=${next.id}`} style={{ fontSize: "0.82rem", textDecoration: "none" }}>
-                              <strong className="pt-num">{fmtTime(next.startAt)}</strong> · {next.customer.name} ({next.partySize})
+                              <strong className="pt-num">{fmtTime(next.startAt)}</strong> · {next.customer.name} ({next.partySize}){next.status === "CHECKED_IN" ? " · arrived" : ""}
                             </Link>
                           ) : (
                             <small>None</small>

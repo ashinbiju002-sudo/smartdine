@@ -23,6 +23,12 @@ export function recordFailure(key: string, windowMs: number, now = Date.now()): 
   }
 }
 
+/** Takes back one count, for an attempt that was counted up front and then succeeded. */
+export function undoFailure(key: string): void {
+  const w = store.get(key);
+  if (w && w.count > 0) w.count -= 1;
+}
+
 export function clearFailures(key: string): void {
   store.delete(key);
 }

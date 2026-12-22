@@ -1,5 +1,6 @@
 "use server";
 
+import { ACTIVE_STATUSES } from "@/lib/logic/status";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -8,6 +9,8 @@ import { withMessage } from "@/lib/format";
 import { ALLERGENS } from "@/lib/logic/allergens";
 import { combineDateTime, parseHM, toDateInput } from "@/lib/logic/time";
 import { cancelReservation, setReservationStatus } from "@/lib/services/reservations";
+import { confirmCheckIn, lookupPass, undoCheckIn, type ScanResult } from "@/lib/services/checkin";
+import { fail, type Result } from "@/lib/result";
 import { staffQueueAction } from "@/lib/services/queue";
 import { updateServingTask } from "@/lib/services/orders";
 import { notifyDealSubscribers } from "@/lib/services/deals";
@@ -138,7 +141,7 @@ export async function toggleTableAction(fd: FormData) {
   if (table.active) {
     // Upcoming guests keep their table; staff must move them first so nobody arrives to a closed table.
     const upcoming = await prisma.reservation.count({
-      where: { tableId: table.id, status: { in: ["CONFIRMED", "SEATED"] }, endAt: { gt: new Date() } },
+      where: { tableId: table.id, status: { in: ACTIVE_STATUSES }, endAt: { gt: new Date() } },
     });
     if (upcoming > 0) {
       redirect(
@@ -194,7 +197,7 @@ export async function addMenuItemAction(fd: FormData) {
   const ingredients = parseIngredients(str(fd, "ingredients"));
   // Ingredient data counts as "known" only when staff explicitly confirm the list is complete.
   const ingredientsKnown = str(fd, "ingredientsComplete") === "on" && ingredients.length > 0;
-  const categoryName = str(fd, "category") || parsed.data.course;
+  const categoryName = str(fd, "category").slice(0, 40) || parsed.data.course;
   let category = await prisma.menuCategory.findFirst({ where: { restaurantId: restaurant.id, name: categoryName } });
   category ??= await prisma.menuCategory.create({ data: { restaurantId: restaurant.id, name: categoryName } });
   await prisma.menuItem.create({
@@ -275,7 +278,7 @@ export async function updateMenuItemAction(fd: FormData) {
 
 export async function reservationStatusAction(fd: FormData) {
   const { user, restaurant } = await requirePartner();
-  const r = await setReservationStatus(str(fd, "reservationId"), restaurant.id, str(fd, "status"));
+  const r = await setReservationStatus(str(fd, "reservationId"), restaurant.id, str(fd, "status"), user.id);
   if (r.ok) await logActivity(user.id, "RESERVATION_STATUS", "Reservation", str(fd, "reservationId"), `marked ${str(fd, "status").toLowerCase()}`);
   redirect(withMessage(back(fd, "/partner"), r.ok ? "ok" : "error", r.ok ? "Reservation updated." : r.error));
 }
@@ -325,8 +328,9 @@ export async function createDealAction(fd: FormData) {
   if (!title || !pickupStart || !pickupEnd || pickupEnd <= pickupStart || pickupEnd <= new Date()) {
     redirect(withMessage("/partner/deals", "error", "Enter a title and a valid pickup window later today."));
   }
-  if (!(originalPrice > 0 && dealPrice > 0 && dealPrice < originalPrice && Number.isInteger(quantity) && quantity >= 1 && quantity <= 100)) {
-    redirect(withMessage("/partner/deals", "error", "Deal price must be below the original price; quantity 1-100."));
+  const wholePrices = Number.isInteger(originalPrice) && Number.isInteger(dealPrice) && originalPrice <= 100000;
+  if (!(wholePrices && dealPrice > 0 && dealPrice < originalPrice && Number.isInteger(quantity) && quantity >= 1 && quantity <= 100)) {
+    redirect(withMessage("/partner/deals", "error", "Use whole-rupee prices up to ₹100000, with the deal price below the original; quantity 1-100."));
   }
   const dietType = str(fd, "dietType");
   if (!["VEGETARIAN", "VEGAN", "NON_VEG"].includes(dietType)) {
@@ -463,7 +467,7 @@ export async function updateTableAction(fd: FormData) {
   }
   if (capacity < table.capacity) {
     const bigger = await prisma.reservation.findFirst({
-      where: { tableId: table.id, status: { in: ["CONFIRMED", "SEATED"] }, endAt: { gt: new Date() }, partySize: { gt: capacity } },
+      where: { tableId: table.id, status: { in: ACTIVE_STATUSES }, endAt: { gt: new Date() }, partySize: { gt: capacity } },
     });
     if (bigger) redirect(withMessage("/partner/tables", "error", `An upcoming booking for ${bigger.partySize} uses ${table.label}; move it before reducing seats.`));
   }
@@ -499,4 +503,49 @@ export async function bulkPriceAction(fd: FormData) {
   await prisma.$transaction(items.map((m) => prisma.menuItem.update({ where: { id: m.id }, data: { price: Math.max(1, Math.round(m.price * (1 + pct / 100))) } })));
   await logActivity(user.id, "SETTINGS_CHANGED", "Restaurant", restaurant.id, `menu prices ${pct > 0 ? "+" : ""}${pct}% on ${items.length} dishes`);
   redirect(withMessage("/partner/menu", "ok", `${items.length} prices updated by ${pct > 0 ? "+" : ""}${pct}%. Existing pre-orders keep their original prices.`));
+}
+// ---- QR check-in. These return data to the scanner instead of redirecting. ----
+
+const scanMethod = z.enum(["CAMERA", "IMAGE", "MANUAL"]);
+
+export async function lookupPassAction(input: string, method: string): Promise<ScanResult> {
+  const { user, restaurant } = await requirePartner();
+  const m = scanMethod.safeParse(method);
+  if (typeof input !== "string" || !m.success) return { state: "INVALID", booking: null, opensAt: null };
+  return lookupPass(input, m.data, user, restaurant.id);
+}
+
+export async function confirmCheckInAction(reservationId: string, method: string): Promise<ScanResult & { done: boolean }> {
+  const { user, restaurant } = await requirePartner();
+  const m = scanMethod.safeParse(method);
+  if (typeof reservationId !== "string" || !m.success) return { state: "INVALID", booking: null, opensAt: null, done: false };
+  return confirmCheckIn(reservationId, m.data, user, restaurant.id);
+}
+
+/** Seats a checked-in party from the scanner. */
+export async function seatFromScannerAction(reservationId: string): Promise<Result> {
+  const { user, restaurant } = await requirePartner();
+  if (typeof reservationId !== "string") return fail("Reservation not found.");
+  const r = await setReservationStatus(reservationId, restaurant.id, "SEATED", user.id);
+  if (r.ok) await logActivity(user.id, "RESERVATION_STATUS", "Reservation", reservationId, "marked seated");
+  return r;
+}
+
+export async function checkInReservationAction(fd: FormData) {
+  const { user, restaurant } = await requirePartner();
+  const r = await confirmCheckIn(str(fd, "reservationId"), "MANUAL", user, restaurant.id);
+  const message = r.done
+    ? `${r.booking?.customer ?? "Guest"} checked in.`
+    : r.state === "ALREADY_CHECKED_IN"
+      ? "This guest is already checked in."
+      : r.state === "TOO_EARLY"
+        ? `Check-in opens ${r.opensAt}.`
+        : "This booking can no longer be checked in.";
+  redirect(withMessage(back(fd, "/partner"), r.done ? "ok" : "error", message));
+}
+
+export async function undoCheckInAction(fd: FormData) {
+  const { user, restaurant } = await requirePartner();
+  const r = await undoCheckIn(str(fd, "reservationId"), user, restaurant.id);
+  redirect(withMessage(back(fd, "/partner"), r.ok ? "ok" : "error", r.ok ? "Check-in undone." : r.error));
 }

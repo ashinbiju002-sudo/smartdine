@@ -21,8 +21,10 @@ const csp = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
-  // Lets phones/tablets on the local network load the dev server (hot reload, dev assets).
-  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],
+  // Hides the floating Next.js dev badge, so demos and screenshots look like the real app.
+  devIndicators: false,
+  // Lets phones/tablets on the local network, and Cloudflare quick-tunnel share links, load the dev server (hot reload, dev assets).
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local", "*.trycloudflare.com"],
   async headers() {
     return [
       {
@@ -35,6 +37,11 @@ const nextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self \"https://api.razorpay.com\")" },
           ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
         ],
+      },
+      {
+        // The check-in scanner is the only page that may use the camera. Later entries win.
+        source: "/partner/scan",
+        headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" }],
       },
     ];
   },

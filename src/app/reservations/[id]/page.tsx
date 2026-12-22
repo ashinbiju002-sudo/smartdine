@@ -11,6 +11,7 @@ import { DEFAULT_FIRST_SERVE_OFFSET_MIN } from "@/lib/services/orders";
 import {
   cancelOrderAction,
   cancelReservationAction,
+  regeneratePassAction,
   modifyReservationAction,
   preorderAction,
 } from "@/app/actions/customer";
@@ -19,6 +20,8 @@ import { Icon } from "@/components/Icon";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { PrintButton } from "@/components/PrintButton";
 import { RunningLateCard } from "@/components/RunningLate";
+import { BookingPass } from "@/components/BookingPass";
+import { ensurePass } from "@/lib/services/qrPass";
 import { PaymentCard } from "@/components/PaymentCard";
 import { paymentSummary } from "@/lib/services/payments";
 import { canReportLate, expectedArrival } from "@/lib/logic/lateness";
@@ -56,7 +59,15 @@ export default async function ReservationPage({ params, searchParams }: Props) {
   const activeOrder = res.orders.find((o) => o.status !== "CANCELLED");
   const canChange = res.status === "CONFIRMED" && minutesBetween(now, res.startAt) >= r.cancelCutoffMin;
   const canPreorder = res.status === "CONFIRMED" && res.startAt > now && !activeOrder;
-  const payment = await paymentSummary(res.id);
+  const [payment, pass] = await Promise.all([paymentSummary(res.id), ensurePass(res.id)]);
+  const paymentText = !payment || (payment.deposit === 0 && payment.preorders === 0 && payment.paid === 0)
+    ? "Nothing to pay in advance"
+    : payment.due.total === 0
+      ? payment.paid > 0
+        ? `Paid ${inr(payment.paid)}`
+        : "Nothing due"
+      : `${payment.paid > 0 ? `Paid ${inr(payment.paid)}, ` : ""}${inr(payment.due.total)} due${payment.due.deposit > 0 && !payment.configured ? " at restaurant, including deposit" : payment.configured ? "" : " at restaurant"}`;
+  const dishCount = activeOrder?.items.reduce((n, i) => n + i.quantity, 0) ?? 0;
   const canLate = canReportLate(res.status, res.startAt, res.lateByMin, now);
   const preorderable = r.menuItems.filter((m) => m.available && m.preorderable);
   const suggestions = canPreorder ? (await recommendDishesFor(r.id, user, 3)).filter((d) => preorderable.some((m) => m.id === d.dish.id)) : [];
@@ -100,7 +111,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
             </div>
           </div>
         </div>
-        <div className="t-body" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))" }}>
+        <div className="t-body">
           <div>
             <small>Date</small>
             <strong>{res.startAt.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</strong>
@@ -129,6 +140,78 @@ export default async function ReservationPage({ params, searchParams }: Props) {
             <small>Status</small>
             <StatusBadge status={res.status} />
           </div>
+          <div>
+            <small>Guest</small>
+            <strong>{user.name}</strong>
+          </div>
+          <div>
+            <small>Food</small>
+            <strong>{dishCount ? `${dishCount} dish${dishCount === 1 ? "" : "es"} pre-ordered` : "Order at the table"}</strong>
+          </div>
+          <div>
+            <small>Payment</small>
+            <strong>{paymentText}</strong>
+          </div>
+        </div>
+        <div className="t-pass" id="pass">
+          {pass.state === "READY" && pass.qr ? (
+            <>
+              <BookingPass
+                qr={pass.qr}
+                info={{
+                  ref: bookingRef(res.id),
+                  restaurant: r.name,
+                  address: r.address.includes(r.area) ? r.address : `${r.address}, ${r.area}`,
+                  guest: user.name,
+                  date: res.startAt.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
+                  time: fmtTime(res.startAt),
+                  party: `${res.partySize} guest${res.partySize === 1 ? "" : "s"}`,
+                  table: `${res.table.label}, ${res.table.zone}`,
+                  food: dishCount ? `${dishCount} dish${dishCount === 1 ? "" : "es"} pre-ordered` : "Order at the table",
+                  payment: paymentText,
+                }}
+              />
+              <form action={regeneratePassAction} className="no-print pass-renew">
+                <input type="hidden" name="reservationId" value={res.id} />
+                <span>Shared this code by mistake?</span>
+                <ConfirmButton className="link-btn" message="Replace this QR code? Any copy you downloaded or shared stops working.">
+                  Replace it
+                </ConfirmButton>
+              </form>
+            </>
+          ) : pass.state === "ARRIVED" ? (
+            <p className="pass-message is-ok">
+              <Icon name="checkCircle" />
+              <span>
+                <strong>{res.checkedInAt ? `Checked in at ${fmtTime(res.checkedInAt)}` : "You have arrived"}</strong>
+                {res.status === "SEATED" ? "Enjoy your meal." : `Staff will take you to table ${res.table.label}.`}
+              </span>
+            </p>
+          ) : pass.state === "DEPOSIT_DUE" ? (
+            <p className="pass-message">
+              <Icon name="wallet" />
+              <span>
+                <strong>Pay the deposit to get your QR code</strong>
+                Your table is booked. The code appears here once {inr(payment?.due.deposit ?? 0)} is paid.
+              </span>
+            </p>
+          ) : pass.state === "UNAVAILABLE" ? (
+            <p className="pass-message">
+              <Icon name="info" />
+              <span>
+                <strong>QR code unavailable right now</strong>
+                Give staff your booking reference, {bookingRef(res.id)}, when you arrive.
+              </span>
+            </p>
+          ) : (
+            <p className="pass-message">
+              <Icon name="info" />
+              <span>
+                <strong>This pass is no longer valid</strong>
+                {pass.state === "EXPIRED" ? "The booked time has ended." : `The booking is ${res.status.replaceAll("_", " ").toLowerCase()}.`}
+              </span>
+            </p>
+          )}
         </div>
         <div className="t-foot">
           <small>
@@ -306,7 +389,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
 
         <aside className="stack">
           {payment ? (
-            <PaymentCard reservationId={res.id} summary={payment} perGuest={r.depositPerGuest} partySize={res.partySize} />
+            <PaymentCard reservationId={res.id} summary={payment} perGuest={res.depositPerGuest} partySize={res.partySize} />
           ) : null}
           {canLate ? (
             <RunningLateCard

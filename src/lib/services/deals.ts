@@ -10,11 +10,12 @@ export function dealIsClaimable(deal: SurplusDeal, now = new Date()): boolean {
   return deal.active && deal.safetyConfirmed && deal.claimed < deal.quantity && deal.expiresAt > now;
 }
 
-export const MAX_CLAIM_PER_ORDER = 5;
+/** Portions one customer can hold of a single deal, across all their claims. */
+export const MAX_PER_CUSTOMER = 5;
 
 export async function claimDeal(dealId: string, customerId: string, quantity: number): Promise<Result> {
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_CLAIM_PER_ORDER) {
-    return fail(`You can claim between 1 and ${MAX_CLAIM_PER_ORDER} portions.`);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_PER_CUSTOMER) {
+    return fail(`You can claim between 1 and ${MAX_PER_CUSTOMER} portions.`);
   }
   try {
     await prisma.$transaction(async (tx) => {
@@ -28,6 +29,10 @@ export async function claimDeal(dealId: string, customerId: string, quantity: nu
       if (deal.claimed + quantity > deal.quantity) {
         throw new BusinessError(`Only ${deal.quantity - deal.claimed} portion(s) left.`);
       }
+      const mine = await tx.dealClaim.aggregate({ where: { dealId: deal.id, customerId, status: { not: "CANCELLED" } }, _sum: { quantity: true } });
+      const allowed = MAX_PER_CUSTOMER - (mine._sum.quantity ?? 0);
+      if (allowed <= 0) throw new BusinessError(`You have already reserved the maximum of ${MAX_PER_CUSTOMER} portions of this deal.`);
+      if (quantity > allowed) throw new BusinessError(`You can reserve ${allowed} more portion${allowed === 1 ? "" : "s"} of this deal (limit ${MAX_PER_CUSTOMER} per customer).`);
       // Optimistic concurrency: only succeeds if nobody claimed since we read the row.
       const u = await tx.surplusDeal.updateMany({
         where: { id: deal.id, claimed: deal.claimed },

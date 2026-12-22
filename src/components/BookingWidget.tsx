@@ -200,7 +200,8 @@ export function BookingWidget({
                     title={`${t.label} · ${t.capacity} seats · ${t.zone}${featuresOf(t).length ? ` · ${featuresOf(t).join(", ")}` : ""} · ${stateText}`}
                   >
                     <strong>{t.label}</strong>
-                    <small>{t.capacity} seats</small>
+                    {/* Status in words as well as colour; free tables show their size instead. */}
+                    {st === "FREE" ? <small>{t.capacity} seats</small> : <small className="tbl-status">{AVAIL[st].text}</small>}
                   </button>
                 );
               })}

@@ -27,7 +27,7 @@ export default async function AdminReportsPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader eyebrow="Admin console" title="Reports & complaints" subtitle="Diner reports about incorrect listing information" />
+      <PageHeader title="Reports & complaints" subtitle="Diner reports about incorrect listing information" />
       <Flash ok={sp(params, "ok")} error={sp(params, "error")} />
       <nav className="tabs" aria-label="Report status">
         <Link href="/admin/reports" aria-current={status === "OPEN" ? "page" : undefined}>

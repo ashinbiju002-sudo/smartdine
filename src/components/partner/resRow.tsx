@@ -15,6 +15,7 @@ type Source = {
   partySize: number;
   status: string;
   notes: string;
+  depositPerGuest: number;
   lateByMin: number;
   lateReportedAt: Date | null;
   customer: { name: string; phone: string | null; allergies?: string };
@@ -24,11 +25,11 @@ type Source = {
 };
 
 /** Serialisable row (plus server-rendered action menu) for the client reservation table. */
-export function toResRow(x: Source, opts: { back: string; visits?: number; now?: Date; depositPerGuest?: number }): ResRow {
+export function toResRow(x: Source, opts: { back: string; visits?: number; now?: Date }): ResRow {
   const visits = opts.visits ?? 0;
   const pre = x.orders.reduce((s, o) => s + o.total, 0);
   const paid = netPaid(x.payments ?? []);
-  const due = amountDue(x.status, depositRequired(opts.depositPerGuest ?? 0, x.partySize), pre, paid);
+  const due = amountDue(x.status, depositRequired(x.depositPerGuest, x.partySize), pre, paid);
   return {
     id: x.id,
     ref: bookingRef(x.id),

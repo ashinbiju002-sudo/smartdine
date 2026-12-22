@@ -11,6 +11,7 @@ import { recentBookingCounts } from "@/lib/services/recommendations";
 import { Icon } from "@/components/Icon";
 import { RestaurantCard } from "@/components/RestaurantCard";
 import { Empty, Flash, PageHeader } from "@/components/ui";
+import { FilterSheet } from "@/components/FilterSheet";
 
 export const metadata = { title: "Explore restaurants" };
 const PAGE_SIZE = 9;
@@ -132,7 +133,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
   return (
     <div className="stack">
       <PageHeader
-        eyebrow="Explore"
+       
         title={cuisine ? `${cuisine} restaurants` : "Restaurants in Kochi"}
         subtitle={
           <>
@@ -145,7 +146,8 @@ export default async function RestaurantsPage({ searchParams }: Props) {
 
       <div className="split-rev filters">
         <aside>
-          <form method="get" className="card stack-sm sticky-col" aria-label="Filters">
+          <FilterSheet active={activeFilters.length}>
+          <form method="get" className="card stack-sm sticky-col filter-form" aria-label="Filters">
             <div className="row-between">
               <h2 className="row-tight" style={{ margin: 0 }}>
                 <Icon name="filter" width={16} height={16} /> Filters
@@ -160,19 +162,19 @@ export default async function RestaurantsPage({ searchParams }: Props) {
               <Icon name="search" />
               <input name="q" type="search" defaultValue={q} placeholder="Name, cuisine or area" aria-label="Search" />
             </div>
-            <div className="form-grid" style={{ gridTemplateColumns: "minmax(0, 1.7fr) minmax(0, 1fr)" }}>
-              <div className="field">
-                <label htmlFor="date">Date</label>
-                <input id="date" name="date" type="date" defaultValue={date} min={today} />
-              </div>
+            <div className="field">
+              <label htmlFor="date">Date</label>
+              <input id="date" name="date" type="date" defaultValue={date} min={today} />
+            </div>
+            <div className="form-grid" style={{ gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 1fr)" }}>
               <div className="field">
                 <label htmlFor="time">Time</label>
                 <input id="time" name="time" type="time" defaultValue={time} step={1800} />
               </div>
-            </div>
-            <div className="field">
-              <label htmlFor="party">Guests</label>
-              <input id="party" name="party" type="number" min={1} max={20} defaultValue={party} />
+              <div className="field">
+                <label htmlFor="party">Guests</label>
+                <input id="party" name="party" type="number" min={1} max={20} defaultValue={party} />
+              </div>
             </div>
             <div className="field">
               <label htmlFor="cuisine">Cuisine</label>
@@ -228,6 +230,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
               Show restaurants
             </button>
           </form>
+          </FilterSheet>
         </aside>
 
         <div className="stack">
@@ -239,7 +242,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
                 </Link>
               ))}
             </div>
-            <div className="row-tight" style={{ fontSize: "0.86rem" }}>
+            <div className="row-tight sort-row" role="group" aria-label="Sort" style={{ fontSize: "0.86rem" }}>
               <span className="muted">Sort</span>
               {Object.entries(SORTS).map(([k, label]) => (
                 <Link key={k} className="chip-link" href={qs({ sort: k === "rating" ? "" : k, page: "" })} aria-current={sort === k ? "true" : undefined} style={{ padding: "4px 11px", fontSize: "0.8rem" }}>
@@ -248,6 +251,12 @@ export default async function RestaurantsPage({ searchParams }: Props) {
               ))}
             </div>
           </div>
+
+          {sort === "rating" && shown.length > 1 ? (
+            <small className="muted" style={{ marginTop: -8 }}>
+              Top rated weighs each rating by how many diners gave it, so a 4.5 from hundreds of diners can rank above a 4.6 from a few.
+            </small>
+          ) : null}
 
           {shown.length === 0 ? (
             <Empty
@@ -279,6 +288,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
                       nextSlot={a?.near ? fmtTime(a.near.startAt) : wanted ? "none near that time" : null}
                       compare
                       eager={i < 3}
+                      query={{ date: date !== today ? date : "", time }}
                     />
                   );
                 })}

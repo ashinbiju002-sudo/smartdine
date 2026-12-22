@@ -103,7 +103,8 @@ function titleCase(s: string): string {
 export function rankRestaurants(
   restaurants: RestaurantSignal[],
   profile: TasteProfile,
-  opts: { personal: boolean },
+  // hasDietPrefs: false means every dish passes by default, so "the menu suits your preferences" would be an empty claim.
+  opts: { personal: boolean; hasDietPrefs?: boolean },
 ): Recommendation[] {
   const weights = opts.personal && profile.signals > 0 ? REC_WEIGHTS_PERSONAL : REC_WEIGHTS_COLD;
   const maxPop = Math.max(1, ...restaurants.map((r) => r.recentBookings));
@@ -121,7 +122,7 @@ export function rankRestaurants(
       const factors: Record<RecFactor, number> = { taste, diet: r.dietFit, quality, budget, popularity, availability };
       const score = (Object.keys(weights) as RecFactor[]).reduce((s, k) => s + weights[k] * factors[k], 0);
       const reasons = (Object.keys(weights) as RecFactor[])
-        .filter((k) => weights[k] > 0 && factors[k] >= 0.55)
+        .filter((k) => weights[k] > 0 && factors[k] >= 0.55 && (k !== "diet" || opts.hasDietPrefs !== false))
         .sort((a, b) => weights[b] * factors[b] - weights[a] * factors[a])
         .slice(0, 2)
         .map((k) => REASON[k](r, profile));

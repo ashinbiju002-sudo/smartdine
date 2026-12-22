@@ -1,13 +1,13 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { createSession, destroySession, dummyPasswordHash, getCurrentUser, hashPassword, homeFor, requireUser, verifyPassword } from "@/lib/auth";
 import { withMessage } from "@/lib/format";
 import { safePath } from "@/lib/safe";
-import { clearFailures, isLimited, recordFailure } from "@/lib/rateLimit";
+import { clearFailures, isLimited, recordFailure, undoFailure } from "@/lib/rateLimit";
+import { clientIp } from "@/lib/clientIp";
 import { logActivity } from "@/lib/activity";
 
 const registerSchema = z.object({
@@ -31,10 +31,8 @@ const FAIL_WINDOW_MS = 15 * 60_000;
 const MAX_PER_EMAIL = 5;
 const MAX_PER_IP = 25;
 
-async function clientIp(): Promise<string> {
-  const h = await headers();
-  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "local").trim();
-}
+const REGISTER_WINDOW_MS = 60 * 60_000;
+const MAX_REGISTER_PER_IP = 20;
 
 export async function registerAction(formData: FormData) {
   const parsed = registerSchema.safeParse({
@@ -47,6 +45,12 @@ export async function registerAction(formData: FormData) {
   const role = formData.get("role") === "PARTNER" ? "PARTNER" : "CUSTOMER";
   if (!parsed.success) redirect(withMessage(`/register?role=${role}`, "error", parsed.error.issues[0].message));
   const { name, email, phone, password } = parsed.data;
+  // Slows down bulk sign-ups and checking which emails have accounts.
+  const registerKey = `register:ip:${await clientIp()}`;
+  if (isLimited(registerKey, MAX_REGISTER_PER_IP).limited) {
+    redirect(withMessage(`/register?role=${role}`, "error", "Too many sign-ups from this connection. Please try again in an hour."));
+  }
+  recordFailure(registerKey, REGISTER_WINDOW_MS);
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) redirect(withMessage(`/register?role=${role}`, "error", "An account with this email already exists. Try signing in."));
   const user = await prisma.user.create({
@@ -74,15 +78,17 @@ export async function loginAction(formData: FormData) {
     redirect(withMessage(loginUrl, "error", `Too many sign-in attempts. Please wait ${mins} minute${mins === 1 ? "" : "s"} and try again.`));
   }
 
+  // Counted before the slow password check, so a burst of parallel guesses cannot slip past the limit.
+  recordFailure(emailKey, FAIL_WINDOW_MS);
+  recordFailure(ipKey, FAIL_WINDOW_MS);
   const user = email ? await prisma.user.findUnique({ where: { email } }) : null;
   // Always run bcrypt so response time does not reveal whether the email exists.
   const valid = await verifyPassword(password, user?.passwordHash ?? (await dummyPasswordHash()));
   if (!user || !valid) {
-    recordFailure(emailKey, FAIL_WINDOW_MS);
-    recordFailure(ipKey, FAIL_WINDOW_MS);
     await logActivity(user?.id ?? null, "AUTH_LOGIN_FAILED", "User", user?.id ?? null, `Failed sign-in for ${email || "(blank)"}`);
     redirect(withMessage(loginUrl, "error", "Incorrect email or password."));
   }
+  undoFailure(ipKey);
   if (user.status !== "ACTIVE") redirect(withMessage("/login", "error", "This account is suspended. Contact the administrator."));
   clearFailures(emailKey);
   await createSession(user.id);
@@ -108,15 +114,15 @@ export async function changePasswordAction(formData: FormData) {
   const confirm = String(formData.get("confirm") ?? "");
   const key = `pwchange:${user.id}`;
   if (isLimited(key, MAX_PER_EMAIL).limited) redirect(withMessage(back, "error", "Too many attempts. Please wait 15 minutes."));
+  recordFailure(key, FAIL_WINDOW_MS);
   if (!(await verifyPassword(current, user.passwordHash))) {
-    recordFailure(key, FAIL_WINDOW_MS);
     redirect(withMessage(back, "error", "Your current password is incorrect."));
   }
+  clearFailures(key);
   const parsed = newPasswordSchema.safeParse(next);
   if (!parsed.success) redirect(withMessage(back, "error", parsed.error.issues[0].message));
   if (next !== confirm) redirect(withMessage(back, "error", "The new passwords do not match."));
   if (next === current) redirect(withMessage(back, "error", "Choose a password different from the current one."));
-  clearFailures(key);
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(next) } });
   await prisma.session.deleteMany({ where: { userId: user.id } });
   await createSession(user.id);

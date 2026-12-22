@@ -192,7 +192,7 @@ export default async function PartnerSettingsPage({ searchParams }: Props) {
                 <div className="field">
                   <label htmlFor="depositPerGuest">Deposit per guest (₹)</label>
                   <input id="depositPerGuest" name="depositPerGuest" type="number" min={0} max={5000} step={50} required defaultValue={r.depositPerGuest} />
-                  <p className="hint">Paid online after booking and deducted from the bill. Refunded on cancellation, kept for a no-show. 0 turns it off.</p>
+                  <p className="hint">Paid online after booking and deducted from the bill. Refunded on cancellation, kept for a no-show. 0 turns it off. Changes apply to new bookings only.</p>
                 </div>
               </Section>
 

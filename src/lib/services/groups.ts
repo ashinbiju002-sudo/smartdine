@@ -7,6 +7,7 @@ import { prisma } from "../db";
 import { equalSplit, itemSplit } from "../logic/split";
 import { priceLines } from "../logic/autopilot";
 import { addMinutes } from "../logic/time";
+import { withLock } from "../lock";
 import { notify } from "../notify";
 import { BusinessError, fail, ok, type Result } from "../result";
 import { createOrderTx, DEFAULT_FIRST_SERVE_OFFSET_MIN } from "./orders";
@@ -60,6 +61,11 @@ function uniqueName(name: string, taken: string[]): string {
 }
 
 export async function joinGroup(code: string, user: User): Promise<Result<string>> {
+  // One join at a time per group: a double tap joins once, and two people cannot get the same name.
+  return withLock(`group:${code.trim().toUpperCase()}`, () => joinGroupOnce(code, user));
+}
+
+async function joinGroupOnce(code: string, user: User): Promise<Result<string>> {
   const g = await prisma.groupSession.findUnique({ where: { code: code.trim().toUpperCase() }, include: { members: true } });
   if (!g) return fail("No group found with that code.");
   const already = g.members.some((m) => m.userId === user.id);

@@ -11,7 +11,7 @@ export const metadata = { title: "Reservations · Admin" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const PAGE = 30;
-const STATUSES = ["ALL", "CONFIRMED", "SEATED", "COMPLETED", "CANCELLED", "NO_SHOW"] as const;
+const STATUSES = ["ALL", "CONFIRMED", "CHECKED_IN", "SEATED", "COMPLETED", "CANCELLED", "NO_SHOW"] as const;
 const WHEN = { upcoming: "Upcoming", today: "Today", past7: "Last 7 days", all: "All time" } as const;
 
 export default async function AdminReservationsPage({ searchParams }: Props) {
@@ -64,7 +64,7 @@ export default async function AdminReservationsPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader eyebrow="Admin console" title="Reservation monitoring" subtitle="All bookings across the platform. Read-only. Partners manage their own reservations." />
+      <PageHeader title="Reservation monitoring" subtitle="All bookings across the platform. Read-only. Partners manage their own reservations." />
       <div className="grid-4">
         <Stat icon="calendar" label={WHEN[when]} value={allCount} sub="reservations in view" />
         <Stat icon="xCircle" label="Cancelled" value={sc("CANCELLED")} sub={allCount ? `${Math.round((sc("CANCELLED") / allCount) * 100)}% of bookings` : "-"} />

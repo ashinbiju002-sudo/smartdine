@@ -3,6 +3,7 @@
 // database and passed in as FACTS. When Gemini is unavailable a deterministic reply is built from
 // the same facts, and the reason is returned so the UI can show it.
 
+import { ACTIVE_STATUSES } from "../logic/status";
 import type { User } from "@prisma/client";
 import { prisma } from "../db";
 import { aiChat, describeAiError, type ChatTurn } from "../ai";
@@ -143,7 +144,7 @@ async function detailFacts(
 
   if (user && (intents.includes("BOOKINGS") || intents.includes("QUEUE"))) {
     const reservations = await prisma.reservation.findMany({
-      where: { customerId: user.id, status: { in: ["CONFIRMED", "SEATED"] }, startAt: { gt: new Date(Date.now() - 3 * 3600_000) } },
+      where: { customerId: user.id, status: { in: ACTIVE_STATUSES }, startAt: { gt: new Date(Date.now() - 3 * 3600_000) } },
       include: { restaurant: true, table: true },
       orderBy: { startAt: "asc" },
     });

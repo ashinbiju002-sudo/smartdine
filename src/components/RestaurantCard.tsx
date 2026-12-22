@@ -16,6 +16,7 @@ export function RestaurantCard({
   compare,
   nextSlot,
   eager,
+  query,
 }: {
   r: Restaurant;
   favorite?: boolean;
@@ -27,8 +28,11 @@ export function RestaurantCard({
   compare?: boolean;
   nextSlot?: string | null;
   eager?: boolean;
+  /** Extra search params (e.g. date, time) carried to the restaurant page so the diner's choice is kept. */
+  query?: Record<string, string>;
 }) {
-  const href = `/restaurants/${r.id}?party=${party}`;
+  const extra = new URLSearchParams(Object.entries(query ?? {}).filter(([, v]) => v)).toString();
+  const href = `/restaurants/${r.id}?party=${party}${extra ? `&${extra}` : ""}`;
   const paused = !r.acceptingBookings;
   return (
     <article className="rcard">

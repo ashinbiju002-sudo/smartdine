@@ -31,7 +31,7 @@ export default async function FavoritesPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader eyebrow="My dining" title="Favourites" subtitle="Places you've saved, with today's free tables for two" />
+      <PageHeader title="Favourites" subtitle="Places you've saved, with today's free tables for two" />
       <Flash ok={sp(params, "ok")} error={sp(params, "error")} />
       {favs.length === 0 ? (
         <Empty

@@ -36,7 +36,7 @@ export default async function AdminRestaurantsPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader eyebrow="Admin console" title="Restaurants" subtitle="Approve partner applications and manage listings" />
+      <PageHeader title="Restaurants" subtitle="Approve partner applications and manage listings" />
       <Flash ok={sp(params, "ok")} error={sp(params, "error")} />
       <div className="row-between">
         <nav className="tabs" aria-label="Filter by status" style={{ flex: 1 }}>

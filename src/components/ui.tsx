@@ -27,6 +27,7 @@ const STATUS_TONE: Record<string, string> = {
   SERVED: "badge-green",
   COMPLETED: "badge-blue",
   SEATED: "badge-blue",
+  CHECKED_IN: "badge-green",
   READY: "badge-blue",
   CONVERTED: "badge-blue",
   ACCEPTED: "badge-green",
@@ -88,11 +89,10 @@ export function Empty({ children, icon = "utensils", title, action }: { children
   );
 }
 
-export function PageHeader({ title, subtitle, action, eyebrow }: { title: string; subtitle?: ReactNode; action?: ReactNode; eyebrow?: string }) {
+export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
   return (
     <div className="page-head">
       <div>
-        {eyebrow ? <div className="eyebrow">{eyebrow}</div> : null}
         <h1>{title}</h1>
         {subtitle ? <p>{subtitle}</p> : null}
       </div>

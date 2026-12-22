@@ -30,10 +30,11 @@ export interface ResRow {
   actions: ReactNode;
 }
 
-const STATUS_ORDER = ["SEATED", "CONFIRMED", "COMPLETED", "NO_SHOW", "CANCELLED"];
+const STATUS_ORDER = ["CHECKED_IN", "SEATED", "CONFIRMED", "COMPLETED", "NO_SHOW", "CANCELLED"];
 const FILTERS = [
   { key: "ALL", label: "All" },
   { key: "CONFIRMED", label: "Upcoming" },
+  { key: "CHECKED_IN", label: "Checked in" },
   { key: "SEATED", label: "Seated" },
   { key: "COMPLETED", label: "Completed" },
   { key: "CANCELLED", label: "Cancelled" },

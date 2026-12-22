@@ -35,7 +35,7 @@ export default async function AdminPage({ searchParams }: Props) {
   return (
     <>
       <PageHeader
-        eyebrow="Admin console"
+       
         title="Platform overview"
         subtitle="Bookings, users, partner listings and platform health"
         action={

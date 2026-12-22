@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requirePartner } from "@/lib/auth";
-import { fmtHM, inr, sp, timeAgo } from "@/lib/format";
+import { fmtHM, fmtTime, inr, sp, timeAgo } from "@/lib/format";
 import { forecastDay } from "@/lib/logic/crowd";
-import { kitchenOrderWindow, parseHM, startOfDay } from "@/lib/logic/time";
+import { expectedArrival } from "@/lib/logic/lateness";
+import { kitchenOrderWindow, parseHM, startOfDay, toDateInput } from "@/lib/logic/time";
 import { peakHours } from "@/lib/logic/analytics";
 import { processExpiredOffers } from "@/lib/services/recovery";
 import { restaurantAnalytics } from "@/lib/services/analytics";
 import { STAFF_ESTIMATE_FRESH_MIN } from "@/lib/services/queue";
 import { updateWaitEstimateAction } from "@/app/actions/partner";
+import { isLateArrival } from "@/lib/logic/checkin";
+import { ON_SITE_STATUSES } from "@/lib/logic/status";
 import { countStates, tableStates } from "@/lib/partner/floor";
 import { deltaPct, operatingStatus } from "@/lib/partner/status";
 import { BarChart } from "@/components/charts";
@@ -28,6 +31,7 @@ const DAY = 86_400_000;
 const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
 const STATUS_META: { key: string; label: string; sw: string }[] = [
   { key: "CONFIRMED", label: "Upcoming", sw: "sw-reserved" },
+  { key: "CHECKED_IN", label: "Checked in", sw: "sw-arrived" },
   { key: "SEATED", label: "Seated", sw: "sw-occupied" },
   { key: "COMPLETED", label: "Completed", sw: "sw-available" },
   { key: "NO_SHOW", label: "No-show", sw: "sw-unavailable" },
@@ -45,7 +49,7 @@ export default async function PartnerOverview({ searchParams }: Props) {
   const lwEnd = new Date(dayEnd.getTime() - 7 * DAY);
   const trendStart = new Date(dayStart.getTime() - 13 * DAY);
 
-  const [today, lastWeek, trendRows, queue, activeOrders, tables, floorBookings, observations, revenueToday, revenueLastWeek, visits, todayItems, liveDeals, a] =
+  const [today, lastWeek, trendRows, queue, activeOrders, tables, floorBookings, observations, revenueToday, revenueLastWeek, visits, todayItems, liveDeals, a, checkIns] =
     await Promise.all([
       prisma.reservation.findMany({
         where: { restaurantId: r.id, startAt: { gte: dayStart, lt: dayEnd } },
@@ -75,7 +79,7 @@ export default async function PartnerOverview({ searchParams }: Props) {
         where: {
           restaurantId: r.id,
           OR: [
-            { status: "SEATED", startAt: { gte: new Date(now.getTime() - 12 * 3_600_000) } },
+            { status: { in: ON_SITE_STATUSES }, startAt: { gte: new Date(now.getTime() - 12 * 3_600_000) } },
             { status: "CONFIRMED", endAt: { gt: now }, startAt: { lt: new Date(now.getTime() + 2 * 3_600_000) } },
           ],
         },
@@ -100,6 +104,14 @@ export default async function PartnerOverview({ searchParams }: Props) {
       }),
       prisma.surplusDeal.count({ where: { restaurantId: r.id, active: true, expiresAt: { gt: now } } }),
       restaurantAnalytics(r.id, "daily", now),
+      prisma.checkInEvent.findMany({
+        // Undone check-ins drop out: the booking no longer has an arrival time.
+        where: { restaurantId: r.id, result: "CHECKED_IN", createdAt: { gte: dayStart }, reservation: { checkedInAt: { not: null } } },
+        include: { reservation: { select: { id: true, partySize: true, checkedInAt: true, customer: { select: { name: true } }, table: { select: { label: true } } } } },
+        orderBy: { createdAt: "desc" },
+        distinct: ["reservationId"],
+        take: 4,
+      }),
     ]);
 
   const prepNames = todayItems.length
@@ -111,6 +123,8 @@ export default async function PartnerOverview({ searchParams }: Props) {
   const live = today.filter((x) => x.status !== "CANCELLED" && x.status !== "NO_SHOW");
   const covers = live.reduce((s, x) => s + x.partySize, 0);
   const toArrive = today.filter((x) => x.status === "CONFIRMED" && x.endAt > now);
+  const lateArrivals = today.filter((x) => isLateArrival(x, now));
+  const checkedIn = today.filter((x) => x.checkedInAt && x.status !== "CONFIRMED").length;
   const nextArrival = toArrive.find((x) => x.startAt >= new Date(now.getTime() - 15 * 60_000));
   const lwCovers = lastWeek.reduce((s, x) => s + x.partySize, 0);
   const activeTables = tables.filter((t) => t.active);
@@ -218,7 +232,7 @@ export default async function PartnerOverview({ searchParams }: Props) {
     });
   }
 
-  const rows = today.map((x) => toResRow(x, { depositPerGuest: r.depositPerGuest, back: "/partner", visits: visitsBy.get(x.customerId), now }));
+  const rows = today.map((x) => toResRow(x, { back: "/partner", visits: visitsBy.get(x.customerId), now }));
   const summary = [
     live.length ? `${live.length} reservation${live.length === 1 ? "" : "s"} today` : "No reservations yet today",
     covers ? `${covers} guests expected` : null,
@@ -240,7 +254,10 @@ export default async function PartnerOverview({ searchParams }: Props) {
           </div>
         </div>
         <div className="pt-head-actions">
-          <Link href="/partner/reservations" className="btn">
+          <a href="/partner/scan" className="btn">
+            <Icon name="scan" /> Scan customer QR
+          </a>
+          <Link href="/partner/reservations" className="btn btn-ghost">
             <Icon name="calendar" /> Reservations
           </Link>
           <Link href="/partner/kitchen" className="btn btn-ghost">
@@ -322,6 +339,55 @@ export default async function PartnerOverview({ searchParams }: Props) {
         </Card>
 
         <div className="pt-stack">
+          <Card title="Arrivals today" flush>
+            <dl className="pt-arrivals">
+              <div>
+                <dt>Still expected</dt>
+                <dd>{toArrive.length}</dd>
+              </div>
+              <div className={lateArrivals.length ? "is-late" : ""}>
+                <dt>Late</dt>
+                <dd>{lateArrivals.length}</dd>
+              </div>
+              <div>
+                <dt>Checked in</dt>
+                <dd>{checkedIn}</dd>
+              </div>
+              <div>
+                <dt>Pre-orders pending</dt>
+                <dd>{activeOrders._count._all}</dd>
+              </div>
+            </dl>
+            {lateArrivals.length ? (
+              <p className="pt-late-names">
+                {lateArrivals.slice(0, 3).map((x) => (
+                  <Link key={x.id} href={`/partner/reservations?date=${toDateInput(x.startAt)}&open=${x.id}`}>
+                    {x.customer.name}, due {fmtTime(expectedArrival(x.startAt, x.lateByMin))}
+                  </Link>
+                ))}
+              </p>
+            ) : null}
+            {checkIns.length ? (
+              <ul className="pt-list">
+                {checkIns.map((e) =>
+                  e.reservation ? (
+                    <li key={e.id}>
+                      <div className="grow">
+                        <strong>{e.reservation.customer.name}</strong>
+                        <small>
+                          Party of {e.reservation.partySize}, table {e.reservation.table.label}
+                        </small>
+                      </div>
+                      <small className="pt-num">{fmtTime(e.reservation.checkedInAt!)}</small>
+                    </li>
+                  ) : null,
+                )}
+              </ul>
+            ) : (
+              <EmptyInline title="No check-ins yet today" />
+            )}
+          </Card>
+
           <Card title="Quick actions">
             <div className="pt-quick">
               <Link href="/partner/reservations?view=week">

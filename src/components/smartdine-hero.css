@@ -60,16 +60,17 @@
   font-family: var(--font-display);
   /* Section heading now (the banner owns the page heading); sized from the column so lines never wrap */
   font-size: clamp(1.75rem, 8.4cqi, 2.75rem);
-  font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -0.032em;
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
   white-space: nowrap;
 }
 .sdh-mask { display: block; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
 .sdh-line { display: block; }
-.sdh-line.is-accent { color: #f0a07e; }
+.sdh-line.is-accent { color: inherit; }
 .sdh-roll { display: inline-block; white-space: nowrap; }
 .sdh-char { display: inline-block; }
+.sdh-char:not(:has(.sdh-letter)) { width: 0.28em; }
 .sdh-letter { display: inline-block; }
 .sdh-sub { margin: 24px 0 0; max-width: 32rem; color: var(--sdh-grey); font-size: clamp(1rem, 0.96rem + 0.2vw, 1.1rem); line-height: 1.6; text-wrap: pretty; }
 .sdh-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
@@ -86,11 +87,11 @@
 .sdh-btn-primary { background: var(--sdh-accent); color: #fff; border: 1px solid var(--sdh-accent); }
 .sdh-btn-primary:hover { background: var(--sdh-accent-deep); border-color: var(--sdh-accent-deep); color: #fff; }
 .sdh-btn-primary:hover svg { transform: translateX(2px); }
-.sdh-btn-secondary { background: transparent; color: var(--sdh-ink); border: 1px solid rgba(255, 255, 255, 0.24); }
-.sdh-btn-secondary:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.4); }
+.sdh-btn-secondary { background: transparent; color: var(--sdh-ink); border: 1px solid transparent; padding: 0 12px; text-decoration: underline; text-decoration-color: rgba(251, 243, 234, 0.3); text-underline-offset: 4px; }
+.sdh-btn-secondary:hover { text-decoration-color: currentColor; }
 .sdh-btn-sm { min-height: 44px; padding: 0 18px; border-radius: 12px; font-size: 0.92rem; }
 
-.sdh-stats { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 44px 0 0; padding-top: 22px; border-top: 1px solid var(--sdh-line); }
+.sdh-stats { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; align-items: start; gap: 12px 32px; margin: 44px 0 0; padding-top: 22px; border-top: 1px solid var(--sdh-line); }
 .sdh-stats div { display: flex; flex-direction: column-reverse; gap: 2px; }
 .sdh-stats dd { margin: 0; font-size: 1.35rem; font-weight: 600; color: var(--sdh-ink); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .sdh-stats dt { color: var(--sdh-grey); font-size: 0.82rem; }

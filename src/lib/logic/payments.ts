@@ -5,6 +5,8 @@
 // returned when the booking is cancelled; pre-orders are returned once cancelled, but food the
 // kitchen already started stays charged. Money paid counts towards the deposit first.
 
+import { ACTIVE_STATUSES } from "./status";
+
 export interface PaidLite {
   id: string;
   amount: number;
@@ -33,7 +35,7 @@ export interface Due {
 
 /** What is still to pay, split into deposit and pre-order. Nothing is due once a booking is closed. */
 export function amountDue(status: string, deposit: number, activeOrdersTotal: number, paid: number): Due {
-  if (status !== "CONFIRMED" && status !== "SEATED") return { deposit: 0, preorder: 0, total: 0 };
+  if (!ACTIVE_STATUSES.includes(status)) return { deposit: 0, preorder: 0, total: 0 };
   const depositPaid = Math.min(paid, deposit);
   const preorderPaid = paid - depositPaid;
   const d = deposit - depositPaid;

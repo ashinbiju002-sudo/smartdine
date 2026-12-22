@@ -16,6 +16,8 @@ export function combineDateTime(date: string, hm: string): Date | null {
     const minutes = parseHM(hm);
     const [y, mo, d] = date.split("-").map(Number);
     const dt = new Date(y, mo - 1, d, Math.floor(minutes / 60), minutes % 60, 0, 0);
+    // Date rolls 31 February over into March; a date that does not exist is invalid instead.
+    if (dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
     return Number.isNaN(dt.getTime()) ? null : dt;
   } catch {
     return null;

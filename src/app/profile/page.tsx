@@ -25,7 +25,7 @@ export default async function ProfilePage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader eyebrow="My dining" title="Profile & food preferences" subtitle="Used by recommendations, menu flags, Autopilot, comparisons and the assistant" />
+      <PageHeader title="Profile & food preferences" subtitle="Used by recommendations, menu flags, Autopilot, comparisons and the assistant" />
       <Flash ok={sp(params, "ok")} error={sp(params, "error")} />
       <section className="card row" style={{ gap: 18 }}>
         <span className="avatar" style={{ width: 56, height: 56, fontSize: "1.2rem" }}>{initials(user.name)}</span>

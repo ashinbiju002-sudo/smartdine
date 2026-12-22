@@ -1,3 +1,4 @@
+import { ACTIVE_STATUSES } from "@/lib/logic/status";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -30,8 +31,8 @@ export default async function MyReservationsPage({ searchParams }: Props) {
   const now = new Date();
 
   const byTab: Record<keyof typeof TABS, Prisma.ReservationWhereInput> = {
-    upcoming: { status: { in: ["CONFIRMED", "SEATED"] }, endAt: { gt: now } },
-    past: { OR: [{ status: "COMPLETED" }, { status: { in: ["CONFIRMED", "SEATED"] }, endAt: { lte: now } }] },
+    upcoming: { status: { in: ACTIVE_STATUSES }, endAt: { gt: now } },
+    past: { OR: [{ status: "COMPLETED" }, { status: { in: ACTIVE_STATUSES }, endAt: { lte: now } }] },
     cancelled: { status: { in: ["CANCELLED", "NO_SHOW"] } },
   };
   const where: Prisma.ReservationWhereInput = {
@@ -60,7 +61,7 @@ export default async function MyReservationsPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader eyebrow="My dining" title="Reservations" subtitle="Manage upcoming bookings and look back at past visits" />
+      <PageHeader title="Reservations" subtitle="Manage upcoming bookings and look back at past visits" />
       <Flash ok={sp(params, "ok")} error={sp(params, "error")} />
 
       <div className="row-between">
@@ -113,6 +114,11 @@ export default async function MyReservationsPage({ searchParams }: Props) {
                     }
                     actions={
                       <>
+                        {tab === "upcoming" && r.status === "CONFIRMED" ? (
+                          <Link href={`/reservations/${r.id}#pass`} className="btn btn-sm">
+                            <Icon name="qr" /> Pass
+                          </Link>
+                        ) : null}
                         {tab === "upcoming" ? (
                           <Link href={`/reservations/${r.id}`} className="btn btn-ghost btn-sm">
                             Manage

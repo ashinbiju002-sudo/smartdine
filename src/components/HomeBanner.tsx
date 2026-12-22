@@ -23,8 +23,8 @@ type Slide = {
 
 const SLIDES: Slide[] = [
   {
-    title: ["Discover.", "Reserve.", "Dine."],
-    sub: "Find your perfect restaurant and reserve your favourite table in seconds.",
+    title: ["Kochi's", "tables,", "live"],
+    sub: "Real availability from every partner restaurant. Book, pre‑order and pay the deposit in one go.",
     primary: { label: "Explore restaurants", href: "/restaurants" },
     secondary: { label: "Ask SmartDine AI", href: "/assistant" },
     plates: [

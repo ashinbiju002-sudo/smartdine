@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { fmtTime, inr, sp } from "@/lib/format";
 import { cuisineImage } from "@/lib/images";
-import { dealImpact, dealIsClaimable, MAX_CLAIM_PER_ORDER } from "@/lib/services/deals";
+import { dealImpact, dealIsClaimable, MAX_PER_CUSTOMER } from "@/lib/services/deals";
 import {
   activeFilterCount,
   AVAIL_LABELS,
@@ -87,6 +87,10 @@ export default async function DealsPage({ searchParams }: Props) {
   const filtering = activeFilterCount(filters) > 0;
   const back = toQuery(filters);
   const isCustomer = user?.role === "CUSTOMER";
+  const myClaims = isCustomer
+    ? await prisma.dealClaim.groupBy({ by: ["dealId"], where: { customerId: user.id, dealId: { in: deals.map((d) => d.id) }, status: { not: "CANCELLED" } }, _sum: { quantity: true } })
+    : [];
+  const allowedFor = (dealId: string) => MAX_PER_CUSTOMER - (myClaims.find((c) => c.dealId === dealId)?._sum.quantity ?? 0);
   const liveRestaurants = new Set(live.map((d) => d.restaurantId)).size;
   const bestOff = live.reduce((m, d) => Math.max(m, discountPct(d)), 0);
   const areas = areaRows.map((a) => a.area);
@@ -387,8 +391,10 @@ export default async function DealsPage({ searchParams }: Props) {
                     </div>
 
                     <div className="deal-cta">
-                      {isCustomer ? (
-                        <ReserveDeal dealId={d.id} left={left} max={MAX_CLAIM_PER_ORDER} expiresAt={d.expiresAt.toISOString()} back={back} />
+                      {isCustomer && allowedFor(d.id) <= 0 ? (
+                        <p className="deal-note">You have reserved the maximum of {MAX_PER_CUSTOMER} portions.</p>
+                      ) : isCustomer ? (
+                        <ReserveDeal dealId={d.id} left={left} max={allowedFor(d.id)} expiresAt={d.expiresAt.toISOString()} back={back} />
                       ) : !user ? (
                         <Link className="btn btn-gold btn-block" href={`/login?next=${encodeURIComponent(back)}`}>
                           <Icon name="lock" /> Sign in to reserve

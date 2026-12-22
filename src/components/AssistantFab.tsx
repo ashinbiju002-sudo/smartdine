@@ -8,7 +8,7 @@ export async function AssistantFab() {
   if (user && user.role !== "CUSTOMER") return null;
   return (
     <Link href="/assistant" className="ai-fab" aria-label="Ask SmartDine AI">
-      <Icon name="sparkles" />
+      <Icon name="chat" />
       <span>Ask SmartDine AI</span>
     </Link>
   );

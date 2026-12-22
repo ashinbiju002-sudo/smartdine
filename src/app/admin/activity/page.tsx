@@ -53,7 +53,7 @@ export default async function AdminActivityPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader eyebrow="Admin console" title="Activity log" subtitle="Audit trail of sign-ins, listing decisions, role changes, bookings and settings" />
+      <PageHeader title="Activity log" subtitle="Audit trail of sign-ins, listing decisions, role changes, bookings and settings" />
       {failed24 > 0 ? (
         <p className="row-tight" style={{ margin: 0 }}>
           <span className="badge badge-amber">

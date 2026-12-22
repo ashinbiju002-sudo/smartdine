@@ -151,8 +151,10 @@ export async function updateServingTask(
   }
   const next = nextServingStatus(task.status);
   if (!next) return fail("This course has already been served.");
-  await prisma.$transaction(async (tx) => {
-    await tx.servingTask.update({ where: { id: taskId }, data: { status: next } });
+  const moved = await prisma.$transaction(async (tx) => {
+    // Conditional: two staff tapping together move the course one step, and a cancelled order stays cancelled.
+    const changed = await tx.servingTask.updateMany({ where: { id: taskId, status: task.status, order: { status: { not: "CANCELLED" } } }, data: { status: next } });
+    if (changed.count === 0) return false;
     const tasks = await tx.servingTask.findMany({ where: { orderId: task.orderId } });
     const allServed = tasks.every((t) => t.status === "SERVED");
     const orderStatus = allServed ? "SERVED" : "PREPARING";
@@ -162,6 +164,7 @@ export async function updateServingTask(
     if (next === "PREPARING" && task.order.status === "CONFIRMED") {
       await notify(task.order.customerId, "ORDER", "Kitchen started your order", `${task.label} is being prepared.`, task.order.reservationId ? `/reservations/${task.order.reservationId}` : "/dashboard", tx);
     }
+    return true;
   });
-  return ok(undefined);
+  return moved ? ok(undefined) : fail("This course was just updated by someone else. Refresh and try again.");
 }

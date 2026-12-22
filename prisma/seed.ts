@@ -323,6 +323,7 @@ async function main() {
   console.log("Resetting demo data...");
   // Order matters for foreign keys.
   await prisma.$transaction([
+    prisma.checkInEvent.deleteMany(),
     prisma.activityLog.deleteMany(),
     prisma.favorite.deleteMany(),
     prisma.aiInteraction.deleteMany(),

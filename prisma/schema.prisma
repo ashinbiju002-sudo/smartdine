@@ -30,7 +30,7 @@ model User {
 
   sessions        Session[]
   restaurants     Restaurant[]
-  reservations    Reservation[]
+  reservations    Reservation[]       @relation("ReservationCustomer")
   waitlist        WaitlistEntry[]
   orders          Order[]
   groupsOrganized GroupSession[]
@@ -44,6 +44,8 @@ model User {
   favorites       Favorite[]
   activity        ActivityLog[]
   payments        Payment[]
+  checkedIn       Reservation[]       @relation("ReservationCheckedInBy")
+  checkInEvents   CheckInEvent[]
 }
 
 model Session {
@@ -103,6 +105,7 @@ model Restaurant {
   reports      Report[]
   favorites    Favorite[]
   payments     Payment[]
+  checkIns     CheckInEvent[]
 
   @@index([status])
 }
@@ -171,28 +174,38 @@ model MenuItemIngredient {
 }
 
 model Reservation {
-  id             String    @id @default(cuid())
-  customerId     String
-  restaurantId   String
-  tableId        String
-  startAt        DateTime
-  endAt          DateTime
-  partySize      Int
-  status         String    @default("CONFIRMED") // CONFIRMED | SEATED | COMPLETED | CANCELLED | NO_SHOW
-  source         String    @default("DIRECT") // DIRECT | AUTOPILOT | RECOVERY
-  notes          String    @default("")
-  lateByMin      Int       @default(0) // diner-reported delay after startAt; endAt is extended by the same amount
-  lateReportedAt DateTime? // when the diner last reported it (shown to staff; not a live location)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id              String    @id @default(cuid())
+  customerId      String
+  restaurantId    String
+  tableId         String
+  startAt         DateTime
+  endAt           DateTime
+  partySize       Int
+  status          String    @default("CONFIRMED") // CONFIRMED | CHECKED_IN | SEATED | COMPLETED | CANCELLED | NO_SHOW
+  source          String    @default("DIRECT") // DIRECT | AUTOPILOT | RECOVERY
+  notes           String    @default("")
+  depositPerGuest Int       @default(0) // INR, copied from the restaurant when booked, so later changes never affect this booking
+  lateByMin       Int       @default(0) // diner-reported delay after startAt; endAt is extended by the same amount
+  lateReportedAt  DateTime? // when the diner last reported it (shown to staff; not a live location)
+  // QR pass: the token is HMAC(QR_SECRET, qrNonce) and is never stored, only its SHA-256 (see lib/logic/checkin.ts)
+  qrNonce         String?
+  qrTokenHash     String?   @unique
+  qrExpiresAt     DateTime? // follows endAt; the QR is refused from this moment
+  checkedInAt     DateTime? // when staff confirmed the guest's arrival
+  checkedInById   String? // staff account that confirmed it
+  seatedAt        DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  customer   User                @relation(fields: [customerId], references: [id])
-  restaurant Restaurant          @relation(fields: [restaurantId], references: [id])
-  table      RestaurantTable     @relation(fields: [tableId], references: [id])
-  orders     Order[]
-  offers     CancellationOffer[]
-  groups     GroupSession[]
-  payments   Payment[]
+  customer    User                @relation("ReservationCustomer", fields: [customerId], references: [id])
+  checkedInBy User?               @relation("ReservationCheckedInBy", fields: [checkedInById], references: [id], onDelete: SetNull)
+  checkIns    CheckInEvent[]
+  restaurant  Restaurant          @relation(fields: [restaurantId], references: [id])
+  table       RestaurantTable     @relation(fields: [tableId], references: [id])
+  orders      Order[]
+  offers      CancellationOffer[]
+  groups      GroupSession[]
+  payments    Payment[]
 
   @@index([tableId, startAt])
   @@index([restaurantId, startAt])
@@ -494,4 +507,23 @@ model Payment {
 
   @@index([reservationId])
   @@index([restaurantId, createdAt])
+}
+
+/// Every QR scan and booking-reference lookup by restaurant staff, and what came of it.
+/// Never stores the scanned token.
+model CheckInEvent {
+  id            String   @id @default(cuid())
+  restaurantId  String // the restaurant that scanned
+  reservationId String? // null when nothing matched, or when the booking belongs to another restaurant
+  staffId       String?
+  method        String // CAMERA | IMAGE | MANUAL
+  result        String // a lookup outcome (see CheckInState), CHECKED_IN, UNDONE or RATE_LIMITED
+  createdAt     DateTime @default(now())
+
+  restaurant  Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  reservation Reservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  staff       User?        @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([restaurantId, createdAt])
+  @@index([reservationId])
 }

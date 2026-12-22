@@ -4,7 +4,7 @@ import { isEligible } from "../logic/allergens";
 import { buildTasteProfile, rankRestaurants, recommendDishes, similarity, type DishRec, type TasteSignal } from "../logic/recommend";
 import { addMinutes, toDateInput } from "../logic/time";
 import { daySlots, findSlotNear } from "./reservations";
-import { prefsOf, toDish } from "./menu";
+import { hasPrefs, prefsOf, toDish } from "./menu";
 import type { CandidateSlot } from "../logic/autopilot";
 
 export interface RecommendedRestaurant {
@@ -13,6 +13,8 @@ export interface RecommendedRestaurant {
   reasons: string[];
   openSlots: number;
   favorite: boolean;
+  /** True only when the score draws on this diner's own history or diet settings; show a match % only then. */
+  personalised: boolean;
 }
 
 const RECENT_DAYS = 30;
@@ -32,7 +34,7 @@ export async function recentBookingCounts(): Promise<Map<string, number>> {
 async function tasteSignals(userId: string): Promise<{ signals: TasteSignal[]; visited: Set<string> }> {
   const [visits, favorites, reviews] = await Promise.all([
     prisma.reservation.findMany({
-      where: { customerId: userId, status: { in: ["COMPLETED", "SEATED", "CONFIRMED"] } },
+      where: { customerId: userId, status: { in: ["COMPLETED", "SEATED", "CHECKED_IN", "CONFIRMED"] } },
       select: { restaurantId: true, status: true, restaurant: { select: { cuisines: true, avgCostPerPerson: true } } },
       take: 100,
       orderBy: { startAt: "desc" },
@@ -84,14 +86,15 @@ export async function recommendRestaurants(user: User | null, opts: { limit?: nu
       };
     }),
     profile,
-    { personal: Boolean(user) },
+    { personal: Boolean(user), hasDietPrefs: hasPrefs(prefs) },
   );
+  const personalised = Boolean(user) && (profile.signals > 0 || hasPrefs(prefs));
   const favSet = new Set(favorites.map((f) => f.restaurantId));
   const byId = new Map(restaurants.map((r, i) => [r.id, { r, open: slots[i].filter((s) => s.table).length }]));
   return ranked.slice(0, opts.limit ?? 6).map((rec) => {
     const { r, open } = byId.get(rec.id)!;
     const { tables: _t, menuItems: _m, ...restaurant } = r;
-    return { restaurant, score: rec.score, reasons: rec.reasons, openSlots: open, favorite: favSet.has(r.id) };
+    return { restaurant, score: rec.score, reasons: rec.reasons, openSlots: open, favorite: favSet.has(r.id), personalised };
   });
 }
 

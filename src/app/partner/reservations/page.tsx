@@ -16,7 +16,7 @@ import { Card, Chit, EmptyInline, Kpi, PtHead } from "@/components/partner/ui";
 export const metadata = { title: "Reservations · Partner" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
-const STATUSES = ["ALL", "CONFIRMED", "SEATED", "COMPLETED", "CANCELLED", "NO_SHOW"];
+const STATUSES = ["ALL", "CONFIRMED", "CHECKED_IN", "SEATED", "COMPLETED", "CANCELLED", "NO_SHOW"];
 const SOURCE_LABEL: Record<string, string> = { DIRECT: "Direct booking", AUTOPILOT: "Autopilot", RECOVERY: "Cancellation recovery" };
 
 /** Monday of the week containing `d` (local time). */
@@ -103,7 +103,7 @@ export default async function PartnerReservationsPage({ searchParams }: Props) {
         ? `Today, ${dayStart.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}`
         : dayStart.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-  const tableRows = rows.map((x) => toResRow(x, { depositPerGuest: r.depositPerGuest, back: backUrl, visits: visitsBy.get(x.customerId), now }));
+  const tableRows = rows.map((x) => toResRow(x, { back: backUrl, visits: visitsBy.get(x.customerId), now }));
   const days = Array.from({ length: 7 }, (_, i) => new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate() + i));
 
   return (
@@ -156,6 +156,7 @@ export default async function PartnerReservationsPage({ searchParams }: Props) {
             <Kpi label="Bookings" value={live.length} sub={`${rows.length - live.length} cancelled or no-show`} />
             <Kpi label="Covers" value={covers} sub="guests expected" />
             <Kpi label="Still to arrive" value={rows.filter((x) => x.status === "CONFIRMED").length} />
+            <Kpi label="Checked in" value={rows.filter((x) => x.status === "CHECKED_IN").length} sub="waiting to be seated" />
             <Kpi label="Seated now" value={rows.filter((x) => x.status === "SEATED").length} />
             <Kpi label="With pre-orders" value={rows.filter((x) => x.orders.length).length} />
           </div>
@@ -293,6 +294,12 @@ export default async function PartnerReservationsPage({ searchParams }: Props) {
                       <dd>
                         <Chit label={detail.table.label} /> {detail.table.capacity} seats · {detail.table.zone}
                       </dd>
+                      {detail.checkedInAt ? (
+                        <>
+                          <dt>Arrived</dt>
+                          <dd>{fmtDateTime(detail.checkedInAt)}</dd>
+                        </>
+                      ) : null}
                       <dt>Booked</dt>
                       <dd>{fmtDateTime(detail.createdAt)}</dd>
                       {detail.notes ? (

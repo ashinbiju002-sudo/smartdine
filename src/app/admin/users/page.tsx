@@ -56,7 +56,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader eyebrow="Admin console" title="Users & roles" subtitle={`${total} matching accounts`} />
+      <PageHeader title="Users & roles" subtitle={`${total} matching accounts`} />
       <Flash ok={sp(params, "ok")} error={sp(params, "error")} />
 
       <div className="row-between">

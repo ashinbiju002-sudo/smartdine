@@ -19,7 +19,7 @@ interface BookingLike {
 /**
  * - occupied: a party has been checked in and is seated at the table (SEATED);
  * - reserved: a confirmed booking is due now or starts within the next two hours
- *   (a guest who has not been checked in yet keeps the table reserved, not occupied);
+ *   or a checked-in party is waiting to be seated (the table is not occupied until they sit down);
  * - inactive: taken out of service by the restaurant;
  * - available: none of the above.
  */
@@ -34,6 +34,7 @@ export function tableStates(tables: TableLike[], bookings: BookingLike[], now = 
     const mine = bookings.filter((b) => b.tableId === t.id);
     // A seated party occupies the table until staff complete the booking, even if it overruns.
     if (mine.some((b) => b.status === "SEATED")) out[t.id] = "occupied";
+    else if (mine.some((b) => b.status === "CHECKED_IN")) out[t.id] = "reserved";
     else if (mine.some((b) => b.status === "CONFIRMED" && b.endAt.getTime() > now.getTime() && b.startAt.getTime() < horizon)) out[t.id] = "reserved";
     else out[t.id] = "available";
   }
