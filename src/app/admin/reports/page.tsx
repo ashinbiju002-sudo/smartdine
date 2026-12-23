@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { fmtDateTime, sp } from "@/lib/format";
@@ -61,9 +62,9 @@ export default async function AdminReportsPage({ searchParams }: Props) {
               </div>
               <div className="row-tight">
                 {rp.restaurant ? (
-                  <Link className="btn btn-ghost btn-sm" href={`/admin/restaurants?q=${encodeURIComponent(rp.restaurant.name)}`}>
+                  <ButtonLink className="btn btn-ghost btn-sm" href={`/admin/restaurants?q=${encodeURIComponent(rp.restaurant.name)}`}>
                     Listing actions
-                  </Link>
+                  </ButtonLink>
                 ) : null}
                 {rp.status === "OPEN" ? (
                   <form action={resolveReportAction}>

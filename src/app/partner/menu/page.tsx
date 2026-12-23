@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import type { MenuCategory, MenuItem, MenuItemIngredient } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requirePartner } from "@/lib/auth";
@@ -31,10 +32,10 @@ function Toggle({ item, field, on, label, back }: { item: Item; field: "availabl
       <input type="hidden" name="itemId" value={item.id} />
       <input type="hidden" name="field" value={field} />
       <input type="hidden" name="back" value={back} />
-      <button type="submit" className="pt-switch" role="switch" aria-checked={on} aria-label={`${label} for ${item.name}`}>
+      <SubmitButton className="pt-switch" role="switch" aria-checked={on} aria-label={`${label} for ${item.name}`}>
         <span className="track" aria-hidden />
         <span>{label}</span>
-      </button>
+      </SubmitButton>
     </form>
   );
 }
@@ -164,9 +165,9 @@ export default async function PartnerMenuPage({ searchParams }: Props) {
         title="Menu & pricing"
         description="Prices, prep times, availability and allergen data. These drive diner allergy flags, pre-orders and Autopilot."
         actions={
-          <Link href={link({ edit: "new" })} className="btn" scroll={false}>
+          <ButtonLink href={link({ edit: "new" })} className="btn" scroll={false}>
             <Icon name="plus" /> Add dish
-          </Link>
+          </ButtonLink>
         }
       />
       <Flash ok={sp(params, "ok")} error={sp(params, "error")} />
@@ -282,9 +283,9 @@ export default async function PartnerMenuPage({ searchParams }: Props) {
                 <div className="pt-dish-foot">
                   <Toggle item={m} field="available" on={m.available} label="In stock" back={back} />
                   <Toggle item={m} field="preorderable" on={m.preorderable} label="Pre-order" back={back} />
-                  <Link href={link({ edit: m.id })} className="btn btn-ghost btn-sm" scroll={false}>
+                  <ButtonLink href={link({ edit: m.id })} className="btn btn-ghost btn-sm" scroll={false}>
                     <Icon name="edit" /> Edit
-                  </Link>
+                  </ButtonLink>
                 </div>
               </article>
             ))}
@@ -328,9 +329,9 @@ export default async function PartnerMenuPage({ searchParams }: Props) {
                       <Toggle item={m} field="preorderable" on={m.preorderable} label={m.preorderable ? "On" : "Off"} back={back} />
                     </td>
                     <td>
-                      <Link href={link({ edit: m.id })} className="btn btn-ghost btn-sm" scroll={false}>
+                      <ButtonLink href={link({ edit: m.id })} className="btn btn-ghost btn-sm" scroll={false}>
                         Edit
-                      </Link>
+                      </ButtonLink>
                     </td>
                   </tr>
                 ))}

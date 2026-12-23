@@ -315,6 +315,7 @@ a.pt-kpi:hover { border-color: var(--line-strong); color: inherit !important; }
 .pt-switch[aria-checked="true"] .track { background: var(--pt-accent); }
 .pt-switch[aria-checked="true"] .track::after { transform: translateX(12px); }
 .pt-switch:disabled { opacity: 0.6; cursor: progress; }
+.pt-switch[aria-busy="true"] .track::after { left: 8px; background: none; border: 2px solid var(--surface); border-right-color: transparent; box-shadow: none; box-sizing: border-box; animation: btn-spin 0.7s linear infinite; }
 fieldset.pt-fieldset { border: 0; padding: 0; margin: 0; }
 .pt-form-section { display: grid; gap: 4px 24px; grid-template-columns: minmax(0, 1fr); padding: 20px 0; border-top: 1px solid var(--line); }
 .pt-form-section:first-child { border-top: 0; padding-top: 0; }

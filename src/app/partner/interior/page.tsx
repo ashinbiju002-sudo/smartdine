@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { prisma } from "@/lib/db";
 import { requirePartner } from "@/lib/auth";
 import { loadInterior } from "@/lib/interior/load";
@@ -28,9 +28,9 @@ export default async function PartnerInteriorPage() {
         title="Interior designer"
         description="Model your real dining room: walls, windows, doors, furniture, décor and lighting. Diners see it after you publish."
         actions={
-          <Link href="/partner/tables" className="btn btn-ghost">
+          <ButtonLink href="/partner/tables" className="btn btn-ghost">
             Arrange tables
-          </Link>
+          </ButtonLink>
         }
       />
       <InteriorDesigner initial={interior.doc} savedJson={norm(row?.draft)} publishedJson={norm(row?.published)} tables={floorTables} />

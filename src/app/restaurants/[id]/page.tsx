@@ -1,5 +1,6 @@
 import { ACTIVE_STATUSES } from "@/lib/logic/status";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
@@ -577,9 +578,9 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
                 </SubmitButton>
               </form>
             ) : !user ? (
-              <Link href={loginHref!} className="btn btn-ghost btn-block">
+              <ButtonLink href={loginHref!} className="btn btn-ghost btn-block">
                 Sign in to join the queue
-              </Link>
+              </ButtonLink>
             ) : null}
           </section>
 
@@ -701,9 +702,9 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
                   </li>
                 ))}
               </ul>
-              <Link href="/deals" className="btn btn-ghost btn-sm" style={{ marginTop: 10 }}>
+              <ButtonLink href="/deals" className="btn btn-ghost btn-sm" style={{ marginTop: 10 }}>
                 Claim on deals page
-              </Link>
+              </ButtonLink>
             </section>
           ) : null}
 

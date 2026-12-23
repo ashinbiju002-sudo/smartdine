@@ -83,6 +83,7 @@ export function InteriorDesigner({
   const [published, setPublished] = useState(publishedJson);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [action, setAction] = useState<"save" | "publish" | null>(null); // which button shows the spinner while pending
 
   const { placed, rows: usedRows } = useMemo(() => layoutTables(tables), [tables]);
   const rows = Math.max(4, usedRows + 1);
@@ -242,6 +243,7 @@ export function InteriorDesigner({
   }, [dirty]);
 
   function save() {
+    setAction("save");
     startTransition(async () => {
       const r = await saveInteriorDraft(doc);
       if (r.ok) {
@@ -251,6 +253,7 @@ export function InteriorDesigner({
     });
   }
   function publish() {
+    setAction("publish");
     startTransition(async () => {
       const r = await publishInterior(doc);
       if (r.ok) {
@@ -262,6 +265,7 @@ export function InteriorDesigner({
   }
   function discard() {
     if (!confirm(published ? "Discard all unpublished changes and go back to the published interior?" : "Discard the saved draft and start again from the starter room?")) return;
+    setAction(null);
     startTransition(async () => {
       const r = await discardInteriorDraft();
       if (r.ok) window.location.reload();
@@ -314,11 +318,11 @@ export function InteriorDesigner({
           <button type="button" className="id-btn" aria-pressed={preview} onClick={() => setPreview((p) => !p)}>
             {preview ? "Exit preview" : "Preview"}
           </button>
-          <button type="button" className="id-btn id-primary" onClick={save} disabled={pending || (!dirty && saved !== null)}>
-            <Icon name="check" /> {pending ? "Saving…" : "Save Layout"}
+          <button type="button" className="id-btn id-primary" onClick={save} disabled={pending || (!dirty && saved !== null)} aria-busy={(pending && action === "save") || undefined}>
+            <Icon name="check" /> {pending && action === "save" ? "Saving…" : "Save Layout"}
           </button>
-          <button type="button" className="id-btn id-accent" onClick={publish} disabled={pending || (!dirty && !unpublished)} title="Save and show this interior to diners">
-            Publish
+          <button type="button" className="id-btn id-accent" onClick={publish} disabled={pending || (!dirty && !unpublished)} aria-busy={(pending && action === "publish") || undefined} title="Save and show this interior to diners">
+            {pending && action === "publish" ? "Publishing…" : "Publish"}
           </button>
         </div>
       </div>

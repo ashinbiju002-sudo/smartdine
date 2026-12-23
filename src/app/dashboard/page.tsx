@@ -1,5 +1,6 @@
 import { ACTIVE_STATUSES } from "@/lib/logic/status";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { fmtDateTime, fmtTime, inr, sp, timeAgo } from "@/lib/format";
@@ -67,9 +68,9 @@ export default async function DashboardPage({ searchParams }: Props) {
         title="Overview"
         subtitle="Your bookings, queue, pre-orders and picks, all in one place"
         action={
-          <Link className="btn btn-gold" href="/restaurants">
+          <ButtonLink className="btn btn-gold" href="/restaurants">
             <Icon name="calendar" /> Book a table
-          </Link>
+          </ButtonLink>
         }
       />
       <Flash ok={sp(params, "ok")} error={sp(params, "error")} />
@@ -150,18 +151,18 @@ export default async function DashboardPage({ searchParams }: Props) {
             <StatusBadge status={next.status} />
             <div className="row">
               {!next.orders.length && next.status === "CONFIRMED" ? (
-                <Link className="btn btn-ghost btn-sm" href={`/reservations/${next.id}#preorder`}>
+                <ButtonLink className="btn btn-ghost btn-sm" href={`/reservations/${next.id}#preorder`}>
                   <Icon name="utensils" /> Pre-order food
-                </Link>
+                </ButtonLink>
               ) : null}
               {next.status === "CONFIRMED" ? (
-                <Link className="btn btn-sm" href={`/reservations/${next.id}#pass`}>
+                <ButtonLink className="btn btn-sm" href={`/reservations/${next.id}#pass`}>
                   <Icon name="qr" /> Show QR pass
-                </Link>
+                </ButtonLink>
               ) : null}
-              <Link className="btn btn-ghost btn-sm" href={`/reservations/${next.id}`}>
+              <ButtonLink className="btn btn-ghost btn-sm" href={`/reservations/${next.id}`}>
                 Manage booking
-              </Link>
+              </ButtonLink>
             </div>
           </div>
         </section>
@@ -170,9 +171,9 @@ export default async function DashboardPage({ searchParams }: Props) {
           icon="calendar"
           title="No upcoming reservations"
           action={
-            <Link href="/restaurants" className="btn btn-gold btn-sm">
+            <ButtonLink href="/restaurants" className="btn btn-gold btn-sm">
               Find a table
-            </Link>
+            </ButtonLink>
           }
         >
           Pick a time and table at any partner restaurant.
@@ -267,9 +268,9 @@ export default async function DashboardPage({ searchParams }: Props) {
                       <div className="row">
                         <StatusBadge status={o.status} />
                         {o.reservationId ? (
-                          <Link className="btn btn-ghost btn-sm" href={`/reservations/${o.reservationId}`}>
+                          <ButtonLink className="btn btn-ghost btn-sm" href={`/reservations/${o.reservationId}`}>
                             Track
-                          </Link>
+                          </ButtonLink>
                         ) : null}
                       </div>
                     </li>

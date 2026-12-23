@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { reserveAction } from "@/app/actions/customer";
@@ -272,9 +272,9 @@ export function BookingWidget({
           <p className="hint" style={{ margin: 0 }}>You can pre-order food after booking so the kitchen times it to your arrival.</p>
         </>
       ) : loginHref ? (
-        <Link href={loginHref} className="btn btn-gold btn-lg btn-block">
+        <ButtonLink href={loginHref} className="btn btn-gold btn-lg btn-block">
           Sign in to reserve
-        </Link>
+        </ButtonLink>
       ) : (
         <div className="alert alert-info">
           <Icon name="info" />

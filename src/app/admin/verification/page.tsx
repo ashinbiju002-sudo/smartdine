@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -106,8 +107,8 @@ export default async function AdminVerificationPage({ searchParams }: Props) {
         <div className="row-between">
           <small>Page {page} of {Math.ceil(total / PAGE)}, {total} {tab[0] === "all" ? "applications" : STATUS_LABEL[tab[2][0]].toLowerCase()}</small>
           <span className="row-tight">
-            {page > 1 ? <Link className="btn btn-ghost btn-sm" href={url(tab[0], page - 1)}>Previous</Link> : null}
-            {page * PAGE < total ? <Link className="btn btn-ghost btn-sm" href={url(tab[0], page + 1)}>Next</Link> : null}
+            {page > 1 ? <ButtonLink className="btn btn-ghost btn-sm" href={url(tab[0], page - 1)}>Previous</ButtonLink> : null}
+            {page * PAGE < total ? <ButtonLink className="btn btn-ghost btn-sm" href={url(tab[0], page + 1)}>Next</ButtonLink> : null}
           </span>
         </div>
       ) : null}

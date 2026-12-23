@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -165,17 +166,17 @@ export default async function AdminUsersPage({ searchParams }: Props) {
       )}
       <nav className="row" aria-label="Pagination">
         {page > 1 ? (
-          <Link className="btn btn-ghost btn-sm" href={link({ page: String(page - 1) })}>
+          <ButtonLink className="btn btn-ghost btn-sm" href={link({ page: String(page - 1) })}>
             <Icon name="chevronLeft" /> Previous
-          </Link>
+          </ButtonLink>
         ) : null}
         <small>
           Page {page} of {pages}
         </small>
         {page < pages ? (
-          <Link className="btn btn-ghost btn-sm" href={link({ page: String(page + 1) })}>
+          <ButtonLink className="btn btn-ghost btn-sm" href={link({ page: String(page + 1) })}>
             Next <Icon name="chevronRight" />
-          </Link>
+          </ButtonLink>
         ) : null}
       </nav>
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/SubmitButton";
 import type { ReactNode } from "react";
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -58,10 +59,10 @@ export async function AdminShell({ user, collapsed, children }: { user: User; co
       <div className="pt-side-foot">
         <CollapseButton />
         <form action={logoutAction}>
-          <button type="submit" className="pt-link" title="Sign out">
+          <SubmitButton className="pt-link" title="Sign out">
             <Icon name="logout" />
             <span className="pt-link-label">Sign out</span>
-          </button>
+          </SubmitButton>
         </form>
       </div>
     </>
@@ -96,9 +97,9 @@ export async function AdminShell({ user, collapsed, children }: { user: User; co
           </Link>
           <div className="pt-pop-sep" />
           <form action={logoutAction}>
-            <button type="submit" className="pt-pop-item danger">
+            <SubmitButton className="pt-pop-item danger">
               <Icon name="logout" /> Sign out
-            </button>
+            </SubmitButton>
           </form>
         </Popover>
       </div>

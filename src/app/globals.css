@@ -360,10 +360,16 @@ main.site-main { flex: 1; padding-top: 40px; padding-bottom: 96px; outline: none
 .btn-lg { padding: 16px 28px; min-height: 52px; font-size: 1rem; border-radius: var(--radius); }
 .btn-block { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
-/* Loading state: SubmitButton and every other button that sets aria-busy; .link-spin sits inside hero links */
+/* Loading state: SubmitButton and every other button that sets aria-busy; .link-spin sits inside ButtonLink and hero links */
 .btn[aria-busy="true"] { opacity: 0.8; cursor: progress; }
-.btn[aria-busy="true"]::before, .link-spin { content: ""; display: inline-block; flex: none; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: btn-spin 0.7s linear infinite; }
+.btn[aria-busy="true"]::before, :is(.id-btn, .pt-link, .pt-pop-item, .header-search button, .user-menu .menu button)[aria-busy="true"]::before, .link-spin { content: ""; display: inline-block; flex: none; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: btn-spin 0.7s linear infinite; }
 .btn.btn-icon[aria-busy="true"] > svg { display: none; }
+/* These swap their icon for the spinner, so the button keeps its width */
+:is(.id-btn, .pt-link, .pt-pop-item, .header-search button, .user-menu .menu button)[aria-busy="true"] > svg { display: none !important; }
+/* Link buttons: the spinner covers the label, so the button never grows out of a tight card */
+.btn:has(> .link-spin) { position: relative; opacity: 0.8; cursor: progress; -webkit-text-fill-color: transparent; }
+.btn:has(> .link-spin) > :not(.link-spin) { visibility: hidden; }
+.btn > .link-spin { position: absolute; inset: 0; margin: auto; }
 @keyframes btn-spin { to { transform: rotate(360deg); } }
 .link-btn { background: none; border: 0; padding: 0; color: var(--ember-ink); font: inherit; cursor: pointer; text-decoration: underline; }
 

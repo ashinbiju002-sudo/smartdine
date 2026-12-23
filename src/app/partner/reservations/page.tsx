@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { prisma } from "@/lib/db";
 import { requirePartner } from "@/lib/auth";
 import { COURSE_LABELS, DIET_LABELS, fmtDate, fmtDateTime, fmtTime, inr, sp } from "@/lib/format";
@@ -128,9 +129,9 @@ export default async function PartnerReservationsPage({ searchParams }: Props) {
       <Flash ok={sp(params, "ok")} error={sp(params, "error")} />
 
       <div className="pt-toolbar">
-        <Link className="btn btn-ghost btn-sm btn-icon" href={link({ date: shift(-step) })} aria-label={view === "week" ? "Previous week" : "Previous day"}>
+        <ButtonLink className="btn btn-ghost btn-sm btn-icon" href={link({ date: shift(-step) })} aria-label={view === "week" ? "Previous week" : "Previous day"}>
           <Icon name="chevronLeft" />
-        </Link>
+        </ButtonLink>
         <form method="get" className="row-tight" style={{ flexWrap: "nowrap" }}>
           {view === "week" ? <input type="hidden" name="view" value="week" /> : null}
           <label htmlFor="res-date" className="sr-only">
@@ -141,13 +142,13 @@ export default async function PartnerReservationsPage({ searchParams }: Props) {
             Go
           </SubmitButton>
         </form>
-        <Link className="btn btn-ghost btn-sm btn-icon" href={link({ date: shift(step) })} aria-label={view === "week" ? "Next week" : "Next day"}>
+        <ButtonLink className="btn btn-ghost btn-sm btn-icon" href={link({ date: shift(step) })} aria-label={view === "week" ? "Next week" : "Next day"}>
           <Icon name="chevronRight" />
-        </Link>
+        </ButtonLink>
         {date !== today ? (
-          <Link className="btn btn-ghost btn-sm" href={link({ date: today })}>
+          <ButtonLink className="btn btn-ghost btn-sm" href={link({ date: today })}>
             Today
-          </Link>
+          </ButtonLink>
         ) : null}
       </div>
 

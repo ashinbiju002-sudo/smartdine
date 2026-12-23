@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { requirePartner } from "@/lib/auth";
 import { fmtHM, sp } from "@/lib/format";
 import { setAcceptingBookingsAction, updateRestaurantAction } from "@/app/actions/partner";
@@ -51,9 +51,9 @@ export default async function PartnerSettingsPage({ searchParams }: Props) {
         }
         actions={
           r.status === "APPROVED" ? (
-            <Link href={`/restaurants/${r.id}`} className="btn btn-ghost">
+            <ButtonLink href={`/restaurants/${r.id}`} className="btn btn-ghost">
               <Icon name="external" /> View public page
-            </Link>
+            </ButtonLink>
           ) : null
         }
       />
@@ -208,15 +208,15 @@ export default async function PartnerSettingsPage({ searchParams }: Props) {
           </Card>
 
           <Card id="tables" title="Table configuration" description="Tables, seats and the floor plan diners choose from">
-            <Link href="/partner/tables" className="btn btn-ghost">
+            <ButtonLink href="/partner/tables" className="btn btn-ghost">
               <Icon name="table" /> Open Floor &amp; Tables
-            </Link>
+            </ButtonLink>
           </Card>
 
           <Card id="notifications" title="Notifications" description="Choose which SmartDine notifications you receive">
-            <Link href="/notifications?tab=settings" className="btn btn-ghost">
+            <ButtonLink href="/notifications?tab=settings" className="btn btn-ghost">
               <Icon name="bell" /> Notification preferences
-            </Link>
+            </ButtonLink>
           </Card>
 
           <Card id="security" title="Account & security" description={`Signed in as ${user.email}.`}>

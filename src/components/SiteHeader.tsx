@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/SubmitButton";
+import { ButtonLink } from "@/components/ButtonLink";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { logoutAction } from "@/app/actions/auth";
@@ -98,9 +100,9 @@ export async function SiteHeader() {
                 </select>
               </label>
               <input type="search" name="q" placeholder="Restaurant or cuisine" aria-label="Restaurant or cuisine" autoComplete="off" />
-              <button type="submit" aria-label="Search">
+              <SubmitButton aria-label="Search">
                 <Icon name="search" />
-              </button>
+              </SubmitButton>
             </form>
           ) : null}
           <div className="header-right">
@@ -162,9 +164,9 @@ export async function SiteHeader() {
                     <Icon name="bell" /> Notifications{unread ? ` (${unread})` : ""}
                   </Link>
                   <form action={logoutAction}>
-                    <button type="submit">
+                    <SubmitButton>
                       <Icon name="logout" /> Sign out
-                    </button>
+                    </SubmitButton>
                   </form>
                 </UserMenu>
               </>
@@ -173,9 +175,9 @@ export async function SiteHeader() {
                 <Link href="/login" className="header-link">
                   Sign in
                 </Link>
-                <Link href="/register" className="btn btn-gold btn-sm">
+                <ButtonLink href="/register" className="btn btn-gold btn-sm">
                   Join free
-                </Link>
+                </ButtonLink>
               </>
             )}
           </div>

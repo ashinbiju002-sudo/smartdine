@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { redirect } from "next/navigation";
 import type { PartnerApplication, PartnerDocument, RestaurantPhoto, User } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -240,7 +241,7 @@ function RestaurantStepForm({ app, photos, check }: { app: PartnerApplication; p
           </>
         )}
       </Card>
-      {app.restaurantId ? <div className="vf-actions"><Link className="btn" href="/partner/onboarding?step=documents">Continue to documents</Link></div> : null}
+      {app.restaurantId ? <div className="vf-actions"><ButtonLink className="btn" href="/partner/onboarding?step=documents">Continue to documents</ButtonLink></div> : null}
     </>
   );
 }
@@ -302,8 +303,8 @@ function Documents({ app, docs }: { app: PartnerApplication; docs: PartnerDocume
         );
       })}
       <div className="vf-actions">
-        <Link href="/partner/onboarding?step=review" className="btn">Continue to review</Link>
-        <Link href="/partner/verification" className="btn btn-ghost">Finish later</Link>
+        <ButtonLink href="/partner/onboarding?step=review" className="btn">Continue to review</ButtonLink>
+        <ButtonLink href="/partner/verification" className="btn btn-ghost">Finish later</ButtonLink>
       </div>
     </>
   );
@@ -350,7 +351,7 @@ function Review({ user, app, docs, photos, problems }: { user: User; app: Partne
           <p className="hint" style={{ margin: "12px 0 16px" }}>You cannot edit the application while it is being reviewed.</p>
           <div className="vf-actions">
             <ConfirmSubmit disabled={missing > 0} pendingLabel="Submitting…">{app.submissions ? "Submit again" : "Submit application"}</ConfirmSubmit>
-            <Link href="/partner/verification" className="btn btn-ghost">Finish later</Link>
+            <ButtonLink href="/partner/verification" className="btn btn-ghost">Finish later</ButtonLink>
           </div>
           {missing ? <p className="hint">{missing === 1 ? "One item" : `${missing} items`} above must be completed first.</p> : null}
         </form>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { prisma } from "@/lib/db";
 import { requirePartner } from "@/lib/auth";
 import { fmtDateTime, fmtTime, inr, sp } from "@/lib/format";
@@ -49,9 +50,9 @@ export default async function PartnerDealsPage({ searchParams }: Props) {
         description="Sell surplus food at a discount before it goes to waste. Diners claim portions and pick them up in your window."
         actions={
           restaurant.status === "APPROVED" ? (
-            <Link href={`${tabLink(tab)}${tab === "live" ? "?" : "&"}edit=new`} className="btn" scroll={false}>
+            <ButtonLink href={`${tabLink(tab)}${tab === "live" ? "?" : "&"}edit=new`} className="btn" scroll={false}>
               <Icon name="plus" /> New deal
-            </Link>
+            </ButtonLink>
           ) : (
             <span className="badge badge-amber">Available after admin approval</span>
           )
@@ -160,9 +161,9 @@ export default async function PartnerDealsPage({ searchParams }: Props) {
                 ) : null}
                 {p !== "ended" ? (
                   <div className="pt-card-foot">
-                    <Link href={`${tabLink(tab)}${tab === "live" ? "?" : "&"}edit=${d.id}`} className="btn btn-ghost btn-sm" scroll={false}>
+                    <ButtonLink href={`${tabLink(tab)}${tab === "live" ? "?" : "&"}edit=${d.id}`} className="btn btn-ghost btn-sm" scroll={false}>
                       <Icon name="edit" /> Edit
-                    </Link>
+                    </ButtonLink>
                     <form action={deactivateDealAction}>
                       <input type="hidden" name="dealId" value={d.id} />
                       <ConfirmSubmit

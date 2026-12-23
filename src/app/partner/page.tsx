@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { prisma } from "@/lib/db";
 import { requirePartner } from "@/lib/auth";
 import { fmtHM, fmtTime, inr, sp, timeAgo } from "@/lib/format";
@@ -257,12 +258,12 @@ export default async function PartnerOverview({ searchParams }: Props) {
           <a href="/partner/scan" className="btn">
             <Icon name="scan" /> Scan customer QR
           </a>
-          <Link href="/partner/reservations" className="btn btn-ghost">
+          <ButtonLink href="/partner/reservations" className="btn btn-ghost">
             <Icon name="calendar" /> Reservations
-          </Link>
-          <Link href="/partner/kitchen" className="btn btn-ghost">
+          </ButtonLink>
+          <ButtonLink href="/partner/kitchen" className="btn btn-ghost">
             <Icon name="chef" /> Kitchen
-          </Link>
+          </ButtonLink>
         </div>
       </div>
 

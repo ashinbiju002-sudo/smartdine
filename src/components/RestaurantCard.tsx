@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import type { Restaurant } from "@prisma/client";
 import { inr, priceLevel } from "@/lib/format";
 import { Icon } from "./Icon";
@@ -106,9 +107,9 @@ export function RestaurantCard({
               </label>
             ) : null}
             {paused ? null : (
-              <Link href={`${href}#book`} className="btn btn-sm" aria-label={`Reserve a table at ${r.name}`}>
+              <ButtonLink href={`${href}#book`} className="btn btn-sm" aria-label={`Reserve a table at ${r.name}`}>
                 Reserve table
-              </Link>
+              </ButtonLink>
             )}
           </div>
         </div>

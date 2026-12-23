@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { Inter, Playfair_Display } from "next/font/google";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -106,10 +107,10 @@ export default async function DealsPage({ searchParams }: Props) {
       </SubmitButton>
     </form>
   ) : !user ? (
-    <Link className="btn btn-gold" href="/login?next=%2Fdeals">
+    <ButtonLink className="btn btn-gold" href="/login?next=%2Fdeals">
       <Icon name="bell" />
       Notify me
-    </Link>
+    </ButtonLink>
   ) : null;
 
   return (
@@ -267,9 +268,9 @@ export default async function DealsPage({ searchParams }: Props) {
             <Icon name="filter" /> Apply
           </SubmitButton>
           {filtering ? (
-            <Link className="btn btn-ghost" href="/deals">
+            <ButtonLink className="btn btn-ghost" href="/deals">
               Clear
-            </Link>
+            </ButtonLink>
           ) : null}
         </div>
       </form>
@@ -311,9 +312,9 @@ export default async function DealsPage({ searchParams }: Props) {
             </p>
             <div className="deal-empty-actions">
               {alertsControl}
-              <Link className="btn btn-ghost" href="/restaurants">
+              <ButtonLink className="btn btn-ghost" href="/restaurants">
                 <Icon name="compass" /> Explore restaurants
-              </Link>
+              </ButtonLink>
             </div>
           </div>
         ) : shown.length === 0 ? (
@@ -325,9 +326,9 @@ export default async function DealsPage({ searchParams }: Props) {
                 {live.length} deal{live.length === 1 ? " is" : "s are"} live right now.
               </span>
             </div>
-            <Link className="btn btn-ghost btn-sm" href="/deals">
+            <ButtonLink className="btn btn-ghost btn-sm" href="/deals">
               Show all deals
-            </Link>
+            </ButtonLink>
           </div>
         ) : (
           <div className="deal-grid">
@@ -394,9 +395,9 @@ export default async function DealsPage({ searchParams }: Props) {
                       ) : isCustomer ? (
                         <ReserveDeal dealId={d.id} left={left} max={allowedFor(d.id)} expiresAt={d.expiresAt.toISOString()} back={back} />
                       ) : !user ? (
-                        <Link className="btn btn-gold btn-block" href={`/login?next=${encodeURIComponent(back)}`}>
+                        <ButtonLink className="btn btn-gold btn-block" href={`/login?next=${encodeURIComponent(back)}`}>
                           <Icon name="lock" /> Sign in to reserve
-                        </Link>
+                        </ButtonLink>
                       ) : (
                         <p className="deal-note">Reservations are for customer accounts.</p>
                       )}

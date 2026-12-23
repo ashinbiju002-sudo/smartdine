@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { Icon } from "@/components/Icon";
 
 export default function NotFound() {
@@ -8,12 +8,12 @@ export default function NotFound() {
       <h1 style={{ margin: 0 }}>Page not found</h1>
       <p style={{ margin: 0 }}>That page doesn&apos;t exist, or the listing isn&apos;t available.</p>
       <div className="row" style={{ justifyContent: "center", marginTop: 8 }}>
-        <Link href="/restaurants" className="btn btn-gold">
+        <ButtonLink href="/restaurants" className="btn btn-gold">
           Explore restaurants
-        </Link>
-        <Link href="/" className="btn btn-ghost">
+        </ButtonLink>
+        <ButtonLink href="/" className="btn btn-ghost">
           Home
-        </Link>
+        </ButtonLink>
       </div>
     </div>
   );

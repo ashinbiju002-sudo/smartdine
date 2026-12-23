@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -281,9 +282,9 @@ export default async function GroupPage({ params, searchParams }: Props) {
                   ))}
                 </ul>
                 {g.reservationId && isOrganizer ? (
-                  <Link className="btn btn-ghost btn-sm btn-block" href={`/reservations/${g.reservationId}`}>
+                  <ButtonLink className="btn btn-ghost btn-sm btn-block" href={`/reservations/${g.reservationId}`}>
                     Track order
-                  </Link>
+                  </ButtonLink>
                 ) : null}
                 <p className="hint">Members settle up between themselves. SmartDine does not take payments</p>
               </>
@@ -322,9 +323,9 @@ export default async function GroupPage({ params, searchParams }: Props) {
                   <p className="muted" style={{ margin: 0 }}>
                     The pre-order is attached to a table booking. Book one for the group at {g.restaurant.name}, then come back here
                   </p>
-                  <Link className="btn btn-gold btn-block" href={`/restaurants/${g.restaurantId}?party=${Math.min(20, g.members.length)}#book`}>
+                  <ButtonLink className="btn btn-gold btn-block" href={`/restaurants/${g.restaurantId}?party=${Math.min(20, g.members.length)}#book`}>
                     Book a table for {g.members.length}
-                  </Link>
+                  </ButtonLink>
                 </>
               ) : (
                 <>

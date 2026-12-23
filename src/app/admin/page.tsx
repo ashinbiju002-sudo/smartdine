@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { inr, sp, timeAgo } from "@/lib/format";
@@ -62,14 +63,14 @@ export default async function AdminPage({ searchParams }: Props) {
             </span>
             <span className="row-tight">
               {pending.length ? (
-                <Link href="/admin/verification" className="btn btn-sm">
+                <ButtonLink href="/admin/verification" className="btn btn-sm">
                   Review applications
-                </Link>
+                </ButtonLink>
               ) : null}
               {openReports ? (
-                <Link href="/admin/reports" className="btn btn-ghost btn-sm">
+                <ButtonLink href="/admin/reports" className="btn btn-ghost btn-sm">
                   Open reports
-                </Link>
+                </ButtonLink>
               ) : null}
             </span>
           </div>
@@ -175,9 +176,9 @@ export default async function AdminPage({ searchParams }: Props) {
                       {r.owner.name} · {r.area} · {r._count.documents} documents · {r.status === "PENDING" ? "submitted" : "under review, submitted"} {timeAgo(r.submittedAt ?? r.createdAt)}
                     </small>
                   </div>
-                  <Link href={`/admin/verification/${r.id}`} className="btn btn-ghost btn-sm">
+                  <ButtonLink href={`/admin/verification/${r.id}`} className="btn btn-ghost btn-sm">
                     Review
-                  </Link>
+                  </ButtonLink>
                 </li>
               ))}
             </ul>

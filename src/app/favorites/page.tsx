@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { fmtTime, sp } from "@/lib/format";
@@ -38,9 +38,9 @@ export default async function FavoritesPage({ searchParams }: Props) {
           icon="heart"
           title="No favourites yet"
           action={
-            <Link href="/restaurants" className="btn btn-gold btn-sm">
+            <ButtonLink href="/restaurants" className="btn btn-gold btn-sm">
               Explore restaurants
-            </Link>
+            </ButtonLink>
           }
         >
           Tap the <Icon name="heart" width={14} height={14} /> on any restaurant to save it here. Favourites also shape your recommendations.

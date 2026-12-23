@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { redirect } from "next/navigation";
 import { loginAction } from "@/app/actions/auth";
 import { getCurrentUser, homeFor } from "@/lib/auth";
@@ -58,9 +59,9 @@ export default async function LoginPage({ searchParams }: Props) {
           <div className="auth-divider">
             <span>Own a restaurant?</span>
           </div>
-          <Link className="btn btn-ghost btn-block" href="/register/partner">
+          <ButtonLink className="btn btn-ghost btn-block" href="/register/partner">
             Become a partner
-          </Link>
+          </ButtonLink>
         </div>
       </div>
       <AuthArt

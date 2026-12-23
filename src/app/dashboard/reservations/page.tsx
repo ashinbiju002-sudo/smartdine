@@ -1,5 +1,6 @@
 import { ACTIVE_STATUSES } from "@/lib/logic/status";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -84,9 +85,9 @@ export default async function MyReservationsPage({ searchParams }: Props) {
           icon="calendar"
           title={q ? "No matching reservations" : tab === "upcoming" ? "No upcoming reservations" : "Nothing here yet"}
           action={
-            <Link href="/restaurants" className="btn btn-gold btn-sm">
+            <ButtonLink href="/restaurants" className="btn btn-gold btn-sm">
               Find a table
-            </Link>
+            </ButtonLink>
           }
         />
       ) : (
@@ -115,18 +116,18 @@ export default async function MyReservationsPage({ searchParams }: Props) {
                     actions={
                       <>
                         {tab === "upcoming" && r.status === "CONFIRMED" ? (
-                          <Link href={`/reservations/${r.id}#pass`} className="btn btn-sm">
+                          <ButtonLink href={`/reservations/${r.id}#pass`} className="btn btn-sm">
                             <Icon name="qr" /> Pass
-                          </Link>
+                          </ButtonLink>
                         ) : null}
                         {tab === "upcoming" ? (
-                          <Link href={`/reservations/${r.id}`} className="btn btn-ghost btn-sm">
+                          <ButtonLink href={`/reservations/${r.id}`} className="btn btn-ghost btn-sm">
                             Manage
-                          </Link>
+                          </ButtonLink>
                         ) : (
-                          <Link href={`/restaurants/${r.restaurantId}?party=${r.partySize}`} className="btn btn-ghost btn-sm">
+                          <ButtonLink href={`/restaurants/${r.restaurantId}?party=${r.partySize}`} className="btn btn-ghost btn-sm">
                             <Icon name="refresh" /> Book again
-                          </Link>
+                          </ButtonLink>
                         )}
                         {canCancel ? (
                           <form action={cancelReservationAction}>
@@ -147,17 +148,17 @@ export default async function MyReservationsPage({ searchParams }: Props) {
           {pages > 1 ? (
             <nav className="row" aria-label="Pagination" style={{ marginTop: 14 }}>
               {page > 1 ? (
-                <Link className="btn btn-ghost btn-sm" href={href({ page: String(page - 1) })}>
+                <ButtonLink className="btn btn-ghost btn-sm" href={href({ page: String(page - 1) })}>
                   <Icon name="chevronLeft" /> Newer
-                </Link>
+                </ButtonLink>
               ) : null}
               <small>
                 Page {page} of {pages}
               </small>
               {page < pages ? (
-                <Link className="btn btn-ghost btn-sm" href={href({ page: String(page + 1) })}>
+                <ButtonLink className="btn btn-ghost btn-sm" href={href({ page: String(page + 1) })}>
                   Older <Icon name="chevronRight" />
-                </Link>
+                </ButtonLink>
               ) : null}
             </nav>
           ) : null}

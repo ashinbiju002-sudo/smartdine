@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { useRouter } from "next/navigation";
 import jsQR from "jsqr";
 import { confirmCheckInAction, lookupPassAction, seatFromScannerAction } from "@/app/actions/partner";
@@ -291,14 +292,14 @@ export function QrScanner() {
             {done || result.state !== "VALID" ? "Scan another" : "Cancel"}
           </button>
           {result.state === "CANCELLED" || result.state === "EXPIRED" ? (
-            <Link className="btn btn-ghost" href="/partner/queue">
+            <ButtonLink className="btn btn-ghost" href="/partner/queue">
               Walk-in queue
-            </Link>
+            </ButtonLink>
           ) : null}
           {result.state === "RATE_LIMITED" ? (
-            <Link className="btn btn-ghost" href="/partner/reservations">
+            <ButtonLink className="btn btn-ghost" href="/partner/reservations">
               Reservations
-            </Link>
+            </ButtonLink>
           ) : null}
         </div>
       </section>

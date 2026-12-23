@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -260,9 +261,9 @@ export default async function HomePage({ searchParams }: Props) {
             Autopilot scores every restaurant on budget, free tables, wait, food preferences and ratings, then builds a
             meal that fits. Every score is shown with its reasons.
           </p>
-          <Link href="/autopilot" className="btn btn-light">
+          <ButtonLink href="/autopilot" className="btn btn-light">
             Plan my meal <Icon name="arrowRight" />
-          </Link>
+          </ButtonLink>
         </div>
       </section>
 
@@ -315,9 +316,9 @@ export default async function HomePage({ searchParams }: Props) {
                       {left} of {d.quantity} portions left
                     </small>
                   </div>
-                  <Link href="/deals" className="btn btn-ghost btn-sm">
+                  <ButtonLink href="/deals" className="btn btn-ghost btn-sm">
                     Claim on deals page
-                  </Link>
+                  </ButtonLink>
                 </article>
               );
             })}
@@ -376,9 +377,9 @@ export default async function HomePage({ searchParams }: Props) {
           <div className="inner">
             <h2 id="partner-title">For restaurants: fill tables, time the kitchen, see your peak hours</h2>
             <p>Reservations, floor plan, menu and pricing, pre-orders and analytics in one dashboard.</p>
-            <Link href={user ? "/partner" : "/register/partner"} className="btn btn-light">
+            <ButtonLink href={user ? "/partner" : "/register/partner"} className="btn btn-light">
               {user ? "Open partner dashboard" : "List your restaurant"} <Icon name="arrowRight" />
-            </Link>
+            </ButtonLink>
           </div>
         </section>
       ) : null}

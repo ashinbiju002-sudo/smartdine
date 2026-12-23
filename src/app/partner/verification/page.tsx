@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { fmtFullDate, sp } from "@/lib/format";
@@ -43,8 +44,8 @@ export default async function PartnerVerificationPage({ searchParams }: Props) {
           {asked.length && editable ? <p>Requested: {asked.map((k) => DOCUMENTS[k].label).join(", ")}.</p> : null}
           {status === "VERIFIED" ? <p><VerifiedBadge /></p> : null}
           <div className="row">
-            {editable ? <Link className="btn" href="/partner/onboarding">{app.submissions ? "Update application" : status === "NOT_SUBMITTED" ? "Start verification" : "Continue application"}</Link> : null}
-            {status === "VERIFIED" && restaurant ? <Link className="btn btn-ghost" href={`/restaurants/${restaurant.id}`}>View public page</Link> : null}
+            {editable ? <ButtonLink className="btn" href="/partner/onboarding">{app.submissions ? "Update application" : status === "NOT_SUBMITTED" ? "Start verification" : "Continue application"}</ButtonLink> : null}
+            {status === "VERIFIED" && restaurant ? <ButtonLink className="btn btn-ghost" href={`/restaurants/${restaurant.id}`}>View public page</ButtonLink> : null}
           </div>
           {editable && left.length ? <small>Still to complete: {left.join(", ")}.</small> : null}
         </div>

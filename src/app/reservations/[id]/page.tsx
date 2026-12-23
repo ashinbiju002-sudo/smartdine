@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -228,9 +229,9 @@ export default async function ReservationPage({ params, searchParams }: Props) {
               </a>
             ) : null}
             <PrintButton />
-            <Link className="btn btn-ghost btn-sm" href={`/restaurants/${r.id}`}>
+            <ButtonLink className="btn btn-ghost btn-sm" href={`/restaurants/${r.id}`}>
               View restaurant
-            </Link>
+            </ButtonLink>
           </div>
         </div>
       </section>

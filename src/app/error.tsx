@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import { useEffect } from "react";
 import { Icon } from "@/components/Icon";
 
@@ -19,9 +19,9 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <button className="btn btn-gold" onClick={() => reset()}>
           <Icon name="refresh" /> Try again
         </button>
-        <Link href="/" className="btn btn-ghost">
+        <ButtonLink href="/" className="btn btn-ghost">
           Go home
-        </Link>
+        </ButtonLink>
       </div>
     </div>
   );

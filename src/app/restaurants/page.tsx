@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ButtonLink";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -263,9 +264,9 @@ export default async function RestaurantsPage({ searchParams }: Props) {
               icon="search"
               title="No restaurants match"
               action={
-                <Link href="/restaurants" className="btn btn-ghost btn-sm">
+                <ButtonLink href="/restaurants" className="btn btn-ghost btn-sm">
                   Clear filters
-                </Link>
+                </ButtonLink>
               }
             >
               Try another date or time, a larger budget, or remove a filter.
@@ -296,17 +297,17 @@ export default async function RestaurantsPage({ searchParams }: Props) {
               <div className="row-between">
                 <nav className="row" aria-label="Pagination">
                   {current > 1 ? (
-                    <Link className="btn btn-ghost btn-sm" href={qs({ page: String(current - 1) })}>
+                    <ButtonLink className="btn btn-ghost btn-sm" href={qs({ page: String(current - 1) })}>
                       <Icon name="chevronLeft" /> Previous
-                    </Link>
+                    </ButtonLink>
                   ) : null}
                   <small>
                     Page {current} of {pages}
                   </small>
                   {current < pages ? (
-                    <Link className="btn btn-ghost btn-sm" href={qs({ page: String(current + 1) })}>
+                    <ButtonLink className="btn btn-ghost btn-sm" href={qs({ page: String(current + 1) })}>
                       Next <Icon name="chevronRight" />
-                    </Link>
+                    </ButtonLink>
                   ) : null}
                 </nav>
                 <SubmitButton className="btn btn-gold btn-sm">
