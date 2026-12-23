@@ -8,6 +8,7 @@ import { daySlots } from "@/lib/services/reservations";
 import { hasPrefs, prefsOf, toDish } from "@/lib/services/menu";
 import { STAFF_ESTIMATE_FRESH_MIN } from "@/lib/services/queue";
 import { Empty, PageHeader } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Compare restaurants" };
 
@@ -81,9 +82,9 @@ export default async function ComparePage({ searchParams }: Props) {
             Party size
           </label>
           <input id="party" name="party" type="number" min={1} max={20} defaultValue={party} style={{ width: 90 }} />
-          <button className="btn" type="submit">
+          <SubmitButton className="btn">
             Compare
-          </button>
+          </SubmitButton>
         </div>
       </form>
 

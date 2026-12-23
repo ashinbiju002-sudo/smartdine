@@ -1,4 +1,5 @@
 import type { Restaurant } from "@prisma/client";
+import { SubmitButton } from "@/components/SubmitButton";
 
 /** Shared partner form for onboarding and profile settings. */
 export function RestaurantForm({
@@ -88,9 +89,9 @@ export function RestaurantForm({
           <p className="hint">How long a waiting customer has to accept a released table.</p>
         </div>
       </div>
-      <button className="btn btn-gold" type="submit">
+      <SubmitButton className="btn btn-gold">
         {submitLabel}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

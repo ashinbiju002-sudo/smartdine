@@ -8,6 +8,7 @@ import { fmtDate } from "@/lib/format";
 import { initials } from "@/components/ui";
 import { PasswordField } from "@/components/PasswordField";
 import { Flash, PageHeader } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Profile & preferences" };
 
@@ -95,9 +96,9 @@ export default async function ProfilePage({ searchParams }: Props) {
             <p className="hint">Comma separated.</p>
           </div>
         </div>
-        <button className="btn btn-gold" type="submit">
+        <SubmitButton className="btn btn-gold">
           Save preferences
-        </button>
+        </SubmitButton>
       </form>
       </div>
       <aside className="stack">
@@ -108,9 +109,9 @@ export default async function ProfilePage({ searchParams }: Props) {
           <PasswordField id="current" name="current" label="Current password" autoComplete="current-password" />
           <PasswordField id="password" name="password" label="New password" autoComplete="new-password" hint="At least 8 characters, with a letter and a number." minLength={8} />
           <PasswordField id="confirm" name="confirm" label="Repeat new password" autoComplete="new-password" minLength={8} />
-          <button className="btn" type="submit" style={{ justifySelf: "start" }}>
+          <SubmitButton className="btn" style={{ justifySelf: "start" }}>
             Update password
-          </button>
+          </SubmitButton>
           <p className="hint" style={{ margin: 0 }}>Other signed-in devices will be signed out.</p>
         </form>
       </aside>

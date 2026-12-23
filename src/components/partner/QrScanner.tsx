@@ -357,7 +357,7 @@ export function QrScanner() {
           <label htmlFor="scan-ref">Booking reference</label>
           <div className="scan-ref">
             <input id="scan-ref" type="text" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="SD-AB12CD" maxLength={12} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
-            <button type="submit" className="btn btn-ghost" disabled={checking || !ref.trim()}>
+            <button type="submit" className="btn btn-ghost" disabled={checking || !ref.trim()} aria-busy={checking || undefined}>
               Find booking
             </button>
           </div>

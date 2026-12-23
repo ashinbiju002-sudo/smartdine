@@ -14,6 +14,7 @@ import { reserveAction } from "@/app/actions/customer";
 import { AllergyCaveat, Empty, Flash, PageHeader } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { aiEnabled } from "@/lib/ai";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Autopilot" };
 
@@ -131,9 +132,9 @@ export default async function AutopilotPage({ searchParams }: Props) {
           </label>
           <div className="ap-ask-row">
             <input id="text" name="text" type="text" placeholder="Veg lunch for 4 tomorrow at 1 pm, under ₹1,500, no peanuts" />
-            <button className="btn btn-gold" type="submit">
+            <SubmitButton className="btn btn-gold">
               Generate plan
-            </button>
+            </SubmitButton>
           </div>
           <p className="hint">
             {aiOn ? "Gemini fills the fields below from this. Optional" : "Fills the fields below from this. Optional"}
@@ -285,7 +286,6 @@ export default async function AutopilotPage({ searchParams }: Props) {
             <article className="card ap-top">
               <header className="ap-top-head">
                 <div>
-                  <div className="ap-kicker">Best match</div>
                   <h3>
                     <Link href={`/restaurants/${top.restaurantId}`}>{top.name}</Link>
                   </h3>
@@ -521,9 +521,9 @@ function MealBill({ p, guests, canBook, open }: { p: Plan; guests: number; canBo
         <input type="checkbox" name="confirm" required /> Book table {p.slot.tableLabel} at {fmtTime(p.slot.startAt)} and send this
         pre-order to the restaurant
       </label>
-      <button className="btn btn-gold btn-block" type="submit">
+      <SubmitButton className="btn btn-gold btn-block">
         Confirm booking and pre-order
-      </button>
+      </SubmitButton>
     </form>
   );
 }

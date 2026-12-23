@@ -293,7 +293,7 @@ a.pt-kpi:hover { border-color: var(--line-strong); color: inherit !important; }
 .pt-app .btn-icon { width: 36px; padding: 0; }
 .pt-app .btn-sm.btn-icon { width: 32px; }
 .pt-app .btn[disabled], .pt-app .btn[aria-disabled="true"] { opacity: 0.5; }
-.pt-app .btn[aria-busy="true"] { cursor: progress; }
+.pt-app .btn[aria-busy="true"] { opacity: 0.8; cursor: progress; }
 
 /* ---------- Forms (portal) ---------- */
 .pt-app label { font-size: 0.8125rem; font-weight: 500; color: var(--ink-2); margin-bottom: 4px; }

@@ -24,6 +24,7 @@ import { DealCountdown } from "@/components/DealCountdown";
 import { ReserveDeal } from "@/components/ReserveDeal";
 import { Icon } from "@/components/Icon";
 import { Cover, DietMark, Flash, RatingPill } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 const display = Playfair_Display({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--deal-serif", display: "swap" });
 const body = Inter({ subsets: ["latin"], variable: "--deal-sans", display: "swap" });
@@ -99,10 +100,10 @@ export default async function DealsPage({ searchParams }: Props) {
     <form action={dealAlertsAction}>
       <input type="hidden" name="on" value={user.dealAlerts ? "0" : "1"} />
       <input type="hidden" name="back" value={back} />
-      <button className={`btn ${user.dealAlerts ? "btn-ghost" : "btn-gold"}`} type="submit">
+      <SubmitButton className={`btn ${user.dealAlerts ? "btn-ghost" : "btn-gold"}`}>
         <Icon name="bell" />
         {user.dealAlerts ? "Alerts on · turn off" : "Notify me"}
-      </button>
+      </SubmitButton>
     </form>
   ) : !user ? (
     <Link className="btn btn-gold" href="/login?next=%2Fdeals">
@@ -118,9 +119,6 @@ export default async function DealsPage({ searchParams }: Props) {
       {/* 1. Hero */}
       <section className="deal-hero" aria-labelledby="deal-hero-title">
         <div className="deal-hero-copy">
-          <span className="deal-eyebrow">
-            <Icon name="leaf" /> Smart surplus deals
-          </span>
           <h1 id="deal-hero-title">
             Great Food. Better Prices. <em>Zero Waste.</em>
           </h1>
@@ -265,9 +263,9 @@ export default async function DealsPage({ searchParams }: Props) {
               </option>
             ))}
           </select>
-          <button className="btn btn-gold" type="submit">
+          <SubmitButton className="btn btn-gold">
             <Icon name="filter" /> Apply
-          </button>
+          </SubmitButton>
           {filtering ? (
             <Link className="btn btn-ghost" href="/deals">
               Clear
@@ -444,9 +442,6 @@ export default async function DealsPage({ searchParams }: Props) {
       {/* 6. Sustainability */}
       <section className="deal-impact" aria-labelledby="impact-title">
         <div className="deal-impact-intro">
-          <span className="deal-eyebrow">
-            <Icon name="leaf" /> Our impact
-          </span>
           <h2 id="impact-title">Good food, kept on the table</h2>
           <p>Totals from every surplus portion reserved on SmartDine. Cancelled reservations are not counted.</p>
         </div>

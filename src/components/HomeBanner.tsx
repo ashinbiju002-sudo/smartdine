@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { HERO_DISHES } from "@/lib/hero-content";
 import { Icon } from "./Icon";
+import { LinkSpinner } from "./LinkSpinner";
 
 /*
  * Home banner: terracotta, condensed display type on the left, cut-out dishes on the right.
  * The dishes are the same local cut-outs the occasion table uses (scripts/build-hero-table.py).
- * Three slides, one per thing SmartDine does; autoplay pauses on hover, focus, when the tab is
- * hidden, on request, and never runs for people who prefer reduced motion.
+ * Three slides, one per thing SmartDine does, advancing on their own. They wait only while the tab is
+ * hidden or keyboard focus is inside, and never advance for people who prefer reduced motion.
  */
 
 type Plate = { dish: keyof typeof HERO_DISHES; x: string; y: string; w: string; r?: string; d?: string };
@@ -58,12 +59,11 @@ const SLIDES: Slide[] = [
   },
 ];
 
-const INTERVAL = 7000;
+const INTERVAL = 5000;
 
 export function HomeBanner() {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false); // user asked to stop
-  const [hold, setHold] = useState(false); // hover or focus inside
+  const [hold, setHold] = useState(false); // keyboard focus inside
   const [reduced, setReduced] = useState(true);
 
   useEffect(() => {
@@ -77,21 +77,19 @@ export function HomeBanner() {
   const go = useCallback((i: number) => setIndex((i + SLIDES.length) % SLIDES.length), []);
 
   useEffect(() => {
-    if (paused || hold || reduced) return;
+    if (hold || reduced) return;
     const id = window.setInterval(() => {
       if (document.visibilityState === "visible") setIndex((i) => (i + 1) % SLIDES.length);
     }, INTERVAL);
     return () => window.clearInterval(id);
-  }, [paused, hold, reduced]);
+  }, [index, hold, reduced]); // `index`: a slide picked by hand gets its full time
 
   return (
     <section
       className="hb"
       aria-roledescription="carousel"
       aria-label="SmartDine highlights"
-      onMouseEnter={() => setHold(true)}
-      onMouseLeave={() => setHold(false)}
-      onFocus={() => setHold(true)}
+      onFocus={(e) => setHold(e.target.matches(":focus-visible"))}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHold(false);
       }}
@@ -123,10 +121,14 @@ export function HomeBanner() {
                 <p className="hb-sub">{s.sub}</p>
                 <div className="hb-actions">
                   <Link href={s.primary.href} className="hb-cta hb-cta-primary">
-                    {s.primary.label} <Icon name="arrowRight" />
+                    {s.primary.label}{" "}
+                    <LinkSpinner>
+                      <Icon name="arrowRight" />
+                    </LinkSpinner>
                   </Link>
                   <Link href={s.secondary.href} className="hb-cta hb-cta-ghost">
                     {s.secondary.label}
+                    <LinkSpinner />
                   </Link>
                 </div>
               </div>
@@ -160,11 +162,6 @@ export function HomeBanner() {
             />
           ))}
         </div>
-        {!reduced ? (
-          <button type="button" className="hb-pause" onClick={() => setPaused((p) => !p)} aria-pressed={paused}>
-            {paused ? "Play" : "Pause"}
-          </button>
-        ) : null}
         <div className="hb-arrows">
           <button type="button" className="hb-arrow" aria-label="Previous slide" onClick={() => go(index - 1)}>
             <Icon name="chevronLeft" />

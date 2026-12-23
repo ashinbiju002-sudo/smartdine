@@ -83,7 +83,7 @@ export function DocumentUpload({ kind, numberLabel, number = "", expiry, disable
       {error ? <p className="vf-error" role="alert">{error}</p> : null}
       {busy ? <progress max={100} value={pct} aria-label="Upload progress">{pct}%</progress> : null}
       <div className="row-tight">
-        <button className="btn" type="submit" disabled={busy}>{busy ? (pct < 100 ? `Uploading ${pct}%` : "Checking file…") : "Upload document"}</button>
+        <button className="btn" type="submit" disabled={busy} aria-busy={busy || undefined}>{busy ? (pct < 100 ? `Uploading ${pct}%` : "Checking file…") : "Upload document"}</button>
         <button className="btn btn-ghost" type="button" disabled={busy} onClick={() => { setFile(null); setError(""); }}>Choose another</button>
       </div>
     </form>

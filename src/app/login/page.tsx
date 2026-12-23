@@ -8,6 +8,7 @@ import { AUTH_IMAGE } from "@/lib/images";
 import { AuthArt } from "@/components/AuthArt";
 import { PasswordField } from "@/components/PasswordField";
 import { Flash } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Sign in" };
 
@@ -45,9 +46,9 @@ export default async function LoginPage({ searchParams }: Props) {
               <input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required maxLength={120} autoFocus />
             </div>
             <PasswordField id="password" name="password" label="Password" autoComplete="current-password" />
-            <button className="btn btn-gold btn-lg btn-block" type="submit">
+            <SubmitButton className="btn btn-gold btn-lg btn-block">
               Sign in
-            </button>
+            </SubmitButton>
           </form>
 
           <p className="auth-switch">

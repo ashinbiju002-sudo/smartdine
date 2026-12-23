@@ -9,6 +9,7 @@ import { AuthArt } from "@/components/AuthArt";
 import { Icon } from "@/components/Icon";
 import { PasswordField } from "@/components/PasswordField";
 import { Flash } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Create account" };
 
@@ -74,9 +75,9 @@ export default async function RegisterPage({ searchParams }: Props) {
               </p>
             </div>
             <PasswordField id="password" name="password" label="Password" autoComplete="new-password" minLength={8} hint="At least 8 characters, with a letter and a number" />
-            <button className="btn btn-gold btn-lg btn-block" type="submit">
+            <SubmitButton className="btn btn-gold btn-lg btn-block">
               Create account
-            </button>
+            </SubmitButton>
           </form>
 
           <p className="auth-switch">

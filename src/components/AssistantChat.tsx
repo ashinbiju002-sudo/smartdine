@@ -134,7 +134,7 @@ export function AssistantChat({ restaurants = [] }: { restaurants?: ChatRestaura
           aria-label="Your question"
           maxLength={500}
         />
-        <button className="btn btn-gold" type="submit" disabled={pending || !question.trim()}>
+        <button className="btn btn-gold" type="submit" disabled={pending || !question.trim()} aria-busy={pending || undefined}>
           Ask
         </button>
       </form>

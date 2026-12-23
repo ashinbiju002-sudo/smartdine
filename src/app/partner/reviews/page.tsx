@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { Flash, Stars, initials } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/partner/ConfirmSubmit";
 import { Card, EmptyInline, Kpi, PtHead } from "@/components/partner/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Reviews · Partner" };
 
@@ -98,9 +99,9 @@ export default async function PartnerReviewsPage({ searchParams }: Props) {
                   </option>
                 ))}
               </select>
-              <button type="submit" className="btn btn-ghost">
+              <SubmitButton className="btn btn-ghost">
                 Apply
-              </button>
+              </SubmitButton>
             </form>
           </div>
 

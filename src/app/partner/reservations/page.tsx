@@ -12,6 +12,7 @@ import { ReservationActions } from "@/components/partner/ReservationActions";
 import { ReservationTable } from "@/components/partner/ReservationTable";
 import { toResRow } from "@/components/partner/resRow";
 import { Card, Chit, EmptyInline, Kpi, PtHead } from "@/components/partner/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Reservations · Partner" };
 
@@ -136,9 +137,9 @@ export default async function PartnerReservationsPage({ searchParams }: Props) {
             Date
           </label>
           <input id="res-date" type="date" name="date" defaultValue={date} style={{ width: "auto" }} />
-          <button className="btn btn-ghost btn-sm" type="submit">
+          <SubmitButton className="btn btn-ghost btn-sm">
             Go
-          </button>
+          </SubmitButton>
         </form>
         <Link className="btn btn-ghost btn-sm btn-icon" href={link({ date: shift(step) })} aria-label={view === "week" ? "Next week" : "Next day"}>
           <Icon name="chevronRight" />

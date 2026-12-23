@@ -12,6 +12,7 @@ import { Icon } from "@/components/Icon";
 import { RestaurantCard } from "@/components/RestaurantCard";
 import { Empty, Flash, PageHeader } from "@/components/ui";
 import { FilterSheet } from "@/components/FilterSheet";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Explore restaurants" };
 const PAGE_SIZE = 9;
@@ -225,9 +226,9 @@ export default async function RestaurantsPage({ searchParams }: Props) {
               {wanted ? " near that time" : ""}
             </label>
             <input type="hidden" name="sort" value={sort !== "rating" ? sort : ""} />
-            <button className="btn btn-block" type="submit" style={{ marginTop: 6 }}>
+            <SubmitButton className="btn btn-block" style={{ marginTop: 6 }}>
               Show restaurants
-            </button>
+            </SubmitButton>
           </form>
           </FilterSheet>
         </aside>
@@ -308,9 +309,9 @@ export default async function RestaurantsPage({ searchParams }: Props) {
                     </Link>
                   ) : null}
                 </nav>
-                <button className="btn btn-gold btn-sm" type="submit">
+                <SubmitButton className="btn btn-gold btn-sm">
                   <Icon name="layers" /> Compare selected
-                </button>
+                </SubmitButton>
               </div>
             </form>
           )}

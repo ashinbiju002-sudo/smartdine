@@ -5,6 +5,7 @@ import { sp, timeAgo } from "@/lib/format";
 import { createGroupAction, joinGroupAction } from "@/app/actions/group";
 import { Icon } from "@/components/Icon";
 import { Flash, PageHeader, StatusBadge, initials } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Group dining" };
 
@@ -51,9 +52,9 @@ export default async function GroupsPage({ searchParams }: Props) {
             <label htmlFor="title">Occasion</label>
             <input id="title" name="title" type="text" maxLength={60} placeholder="Friday team dinner" />
           </div>
-          <button className="btn btn-gold" type="submit">
+          <SubmitButton className="btn btn-gold">
             Create group
-          </button>
+          </SubmitButton>
         </form>
 
         <form action={joinGroupAction} className={`card gp-start-card${prefillCode ? " gp-highlight" : ""}`}>
@@ -79,9 +80,9 @@ export default async function GroupsPage({ searchParams }: Props) {
               autoFocus={!!prefillCode}
             />
           </div>
-          <button className={prefillCode ? "btn btn-gold" : "btn btn-ghost"} type="submit">
+          <SubmitButton className={prefillCode ? "btn btn-gold" : "btn btn-ghost"}>
             Join group
-          </button>
+          </SubmitButton>
         </form>
       </div>
 

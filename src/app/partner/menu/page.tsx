@@ -11,6 +11,7 @@ import { DietMark, Flash } from "@/components/ui";
 import { CloseOnEscape } from "@/components/partner/CloseOnEscape";
 import { ConfirmSubmit } from "@/components/partner/ConfirmSubmit";
 import { Card, EmptyInline, Kpi, PtHead } from "@/components/partner/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Menu & pricing · Partner" };
 
@@ -215,9 +216,9 @@ export default async function PartnerMenuPage({ searchParams }: Props) {
                 </option>
               ))}
             </select>
-            <button type="submit" className="btn btn-ghost">
+            <SubmitButton className="btn btn-ghost">
               Apply
-            </button>
+            </SubmitButton>
             <span className="grow" />
             <nav className="pt-seg" aria-label="Layout">
               <Link href={link({ view: undefined })} aria-current={view === "grid" ? "true" : undefined}>

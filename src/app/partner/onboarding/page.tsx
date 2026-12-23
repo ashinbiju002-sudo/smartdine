@@ -30,6 +30,7 @@ import { DocumentUpload } from "@/components/verification/DocumentUpload";
 import { MapPicker } from "@/components/verification/MapPicker";
 import { PhotoUpload } from "@/components/verification/PhotoUpload";
 import { Steps, type StepName } from "@/components/verification/Steps";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Verify your restaurant · Partner" };
 
@@ -211,8 +212,8 @@ function RestaurantStepForm({ app, photos, check }: { app: PartnerApplication; p
             </>
           ))}
           <div className="vf-actions">
-            <button type="submit" name="intent" value="continue" className="btn">Save details</button>
-            <button type="submit" name="intent" value="later" className="btn btn-ghost">Save and finish later</button>
+            <SubmitButton name="intent" value="continue" className="btn">Save details</SubmitButton>
+            <SubmitButton name="intent" value="later" className="btn btn-ghost">Save and finish later</SubmitButton>
           </div>
         </form>
       </Card>

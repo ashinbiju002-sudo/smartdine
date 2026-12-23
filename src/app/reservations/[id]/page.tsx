@@ -28,6 +28,7 @@ import { canReportLate, expectedArrival } from "@/lib/logic/lateness";
 import { bookingRef } from "@/lib/services/reservations";
 import { recommendDishesFor } from "@/lib/services/recommendations";
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Your reservation" };
 
@@ -91,7 +92,8 @@ export default async function ReservationPage({ params, searchParams }: Props) {
           ) : null}
           <div className="row-between" style={{ alignItems: "flex-start" }}>
             <div>
-              <div className="eyebrow" style={{ color: "var(--brass)" }}>
+              <h1 style={{ color: "#fff", margin: "0 0 4px" }}>{r.name}</h1>
+              <p className="t-status">
                 {res.status === "CONFIRMED" ? (
                   <>
                     <Icon name="checkCircle" width={14} height={14} /> Booking confirmed
@@ -99,8 +101,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
                 ) : (
                   `Booking ${res.status.replaceAll("_", " ").toLowerCase()}`
                 )}
-              </div>
-              <h1 style={{ color: "#fff", margin: "6px 0 2px" }}>{r.name}</h1>
+              </p>
               <VerifiedBadge r={r} />
               <small style={{ color: "var(--muted)" }}>
                 {fullAddress(r)}
@@ -380,9 +381,9 @@ export default async function ReservationPage({ params, searchParams }: Props) {
                 <label className="check">
                   <input type="checkbox" name="confirm" required /> I confirm this pre-order. Prices and taxes are those on the menu now.
                 </label>
-                <button className="btn btn-gold" type="submit">
+                <SubmitButton className="btn btn-gold">
                   Send pre-order
-                </button>
+                </SubmitButton>
               </form>
             </section>
           ) : null}
@@ -422,9 +423,9 @@ export default async function ReservationPage({ params, searchParams }: Props) {
                         <input id="partySize" name="partySize" type="number" min={1} max={20} defaultValue={res.partySize} />
                       </div>
                     </div>
-                    <button className="btn btn-ghost" type="submit">
+                    <SubmitButton className="btn btn-ghost">
                       Update reservation
-                    </button>
+                    </SubmitButton>
                   </form>
                   <hr />
                   <form action={cancelReservationAction}>

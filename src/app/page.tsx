@@ -15,6 +15,7 @@ import { SmartDineHero } from "@/components/smartdine-hero";
 import { HomeBanner } from "@/components/HomeBanner";
 import { HeaderSearchReveal } from "@/components/HeaderSearchReveal";
 import { Cover, Flash, Stars, initials } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const dynamic = "force-dynamic";
 
@@ -137,9 +138,9 @@ export default async function HomePage({ searchParams }: Props) {
                 ))}
               </select>
             </div>
-            <button className="btn btn-gold" type="submit">
+            <SubmitButton className="btn btn-gold">
               <Icon name="search" /> Find tables
-            </button>
+            </SubmitButton>
           </div>
         </form>
         </div>

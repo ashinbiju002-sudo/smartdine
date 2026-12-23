@@ -14,6 +14,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent a
 import Link from "next/link";
 import { AnimatePresence, domMax, LazyMotion, m, MotionConfig } from "motion/react";
 import { Icon } from "@/components/Icon";
+import { LinkSpinner } from "@/components/LinkSpinner";
 import { HERO_DISHES, HERO_OCCASIONS, HERO_TABLE, type HeroDish, type HeroOccasion } from "@/lib/hero-content";
 import "./smartdine-hero.css";
 
@@ -145,10 +146,13 @@ const HeroCopy = memo(function HeroCopy({
       <m.div {...fadeUp(0.25)} className="sdh-actions">
         <Link href={primary.href} className="sdh-btn sdh-btn-primary">
           <span>{primary.label}</span>
-          <Icon name="arrowRight" width={18} height={18} />
+          <LinkSpinner>
+            <Icon name="arrowRight" width={18} height={18} />
+          </LinkSpinner>
         </Link>
         <Link href={secondary.href} className="sdh-btn sdh-btn-secondary">
           <span>{secondary.label}</span>
+          <LinkSpinner />
         </Link>
       </m.div>
       {stats.length > 0 ? (
@@ -560,7 +564,9 @@ const TablePanel = memo(function TablePanel({
         {target ? (
           <Link href={target.href} className="sdh-btn sdh-btn-secondary sdh-btn-sm">
             <span>{target.cta}</span>
-            <Icon name="arrowRight" width={16} height={16} />
+            <LinkSpinner>
+              <Icon name="arrowRight" width={16} height={16} />
+            </LinkSpinner>
           </Link>
         ) : null}
       </div>

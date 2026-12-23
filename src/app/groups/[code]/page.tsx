@@ -11,6 +11,7 @@ import { confirmGroupOrderAction, joinGroupAction, saveSelectionsAction } from "
 import { ChoicesTally, GroupInvite, QtyStepper } from "@/components/GroupClient";
 import { Icon } from "@/components/Icon";
 import { Flash, StatusBadge, initials } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 type Props = {
   params: Promise<{ code: string }>;
@@ -59,9 +60,9 @@ export default async function GroupPage({ params, searchParams }: Props) {
           {g.status === "OPEN" ? (
             <form action={joinGroupAction}>
               <input type="hidden" name="code" value={g.code} />
-              <button className="btn btn-gold btn-block" type="submit">
+              <SubmitButton className="btn btn-gold btn-block">
                 Join and pick my dishes
-              </button>
+              </SubmitButton>
             </form>
           ) : (
             <div className="alert alert-warn">This group has already placed its order</div>
@@ -174,12 +175,12 @@ export default async function GroupPage({ params, searchParams }: Props) {
               <div className="gp-choices-foot">
                 <ChoicesTally initialItems={myItems} initialTotal={myTotal} />
                 <div className="row-tight">
-                  <button className="btn btn-ghost" type="submit" name="intent" value="draft">
+                  <SubmitButton className="btn btn-ghost" name="intent" value="draft">
                     Save draft
-                  </button>
-                  <button className="btn btn-gold" type="submit" name="intent" value="submit">
+                  </SubmitButton>
+                  <SubmitButton className="btn btn-gold" name="intent" value="submit">
                     {me.submitted ? "Update my picks" : "Send my picks"}
-                  </button>
+                  </SubmitButton>
                 </div>
               </div>
             </form>
@@ -360,9 +361,9 @@ export default async function GroupPage({ params, searchParams }: Props) {
                   <label className="check">
                     <input type="checkbox" name="confirm" required /> I confirm the order and the split
                   </label>
-                  <button className="btn btn-gold btn-block" type="submit" disabled={submitted.length === 0}>
+                  <SubmitButton className="btn btn-gold btn-block" disabled={submitted.length === 0}>
                     Place group pre-order · {inr(equal.total)}
-                  </button>
+                  </SubmitButton>
                 </>
               )}
             </form>

@@ -27,6 +27,7 @@ import { RestaurantCard } from "@/components/RestaurantCard";
 import { Alert, AllergyCaveat, Cover, DietMark, Empty, Estimate, Flash, RatingPill, Stars, initials, VerifiedBadge } from "@/components/ui";
 import { openQueueWhere } from "@/lib/services/queue";
 import { StickyBookBar } from "@/components/StickyBookBar";
+import { SubmitButton } from "@/components/SubmitButton";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -228,9 +229,9 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
                 <label htmlFor="party">Guests</label>
                 <input id="party" name="party" type="number" min={1} max={20} defaultValue={party} style={{ width: 96 }} />
               </div>
-              <button className="btn btn-ghost" type="submit">
+              <SubmitButton className="btn btn-ghost">
                 <Icon name="refresh" /> Update
-              </button>
+              </SubmitButton>
             </form>
 
             {r.status !== "APPROVED" ? (
@@ -516,9 +517,9 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
                   ))}
                 </div>
                 <textarea name="comment" maxLength={500} placeholder="What stood out?" aria-label="Review comment" defaultValue={myReview?.comment ?? ""} />
-                <button className="btn btn-gold btn-sm" type="submit" style={{ justifySelf: "start" }}>
+                <SubmitButton className="btn btn-gold btn-sm" style={{ justifySelf: "start" }}>
                   {myReview ? "Update review" : "Post review"}
-                </button>
+                </SubmitButton>
               </form>
             ) : null}
           </section>
@@ -571,9 +572,9 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
                   <input id="preferredTime" name="preferredTime" type="time" />
                   <p className="hint">If a booking near this time is cancelled, you get a time-limited offer.</p>
                 </div>
-                <button className="btn btn-block" type="submit">
+                <SubmitButton className="btn btn-block">
                   <Icon name="users" /> Join queue for {party}
-                </button>
+                </SubmitButton>
               </form>
             ) : !user ? (
               <Link href={loginHref!} className="btn btn-ghost btn-block">
@@ -656,9 +657,9 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
                 <option value="60">I have 1 hour</option>
                 <option value="90">I have 90+ minutes</option>
               </select>
-              <button className="btn btn-ghost btn-sm" type="submit">
+              <SubmitButton className="btn btn-ghost btn-sm">
                 Show what fits
-              </button>
+              </SubmitButton>
             </form>
             {plan ? (
               <div className="stack-sm" style={{ marginTop: 12 }}>
@@ -712,9 +713,9 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
               <form action={reportAction} className="stack-sm" style={{ marginTop: 8 }}>
                 <input type="hidden" name="restaurantId" value={r.id} />
                 <textarea name="message" required minLength={5} maxLength={500} aria-label="Describe the issue" placeholder="Wrong hours, closed permanently, menu out of date…" />
-                <button className="btn btn-ghost btn-sm" type="submit">
+                <SubmitButton className="btn btn-ghost btn-sm">
                   Send to admin
-                </button>
+                </SubmitButton>
               </form>
             </details>
           ) : null}

@@ -6,6 +6,7 @@ import { fmtDateTime, sp } from "@/lib/format";
 import { bookingRef } from "@/lib/services/reservations";
 import { Icon } from "@/components/Icon";
 import { Empty, PageHeader, Stat, StatusBadge } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Reservations · Admin" };
 
@@ -108,9 +109,9 @@ export default async function AdminReservationsPage({ searchParams }: Props) {
           <label htmlFor="q">Search</label>
           <input id="q" type="search" name="q" defaultValue={q} placeholder="Guest name, email or SD- reference" />
         </div>
-        <button className="btn" type="submit">
+        <SubmitButton className="btn">
           <Icon name="filter" /> Apply
-        </button>
+        </SubmitButton>
       </form>
 
       {rows.length === 0 ? (

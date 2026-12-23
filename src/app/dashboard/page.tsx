@@ -13,6 +13,7 @@ import { RestaurantCard } from "@/components/RestaurantCard";
 import { ReservationRow } from "@/components/ReservationRow";
 import { Alert, Cover, Empty, Estimate, Flash, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { openQueueWhere } from "@/lib/services/queue";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "My dining" };
 
@@ -82,15 +83,15 @@ export default async function DashboardPage({ searchParams }: Props) {
             <div className="row">
               <form action={acceptOfferAction}>
                 <input type="hidden" name="offerId" value={o.id} />
-                <button className="btn btn-gold btn-sm" type="submit">
+                <SubmitButton className="btn btn-gold btn-sm">
                   Accept table
-                </button>
+                </SubmitButton>
               </form>
               <form action={declineOfferAction}>
                 <input type="hidden" name="offerId" value={o.id} />
-                <button className="btn btn-ghost btn-sm" type="submit">
+                <SubmitButton className="btn btn-ghost btn-sm">
                   Decline
-                </button>
+                </SubmitButton>
               </form>
             </div>
           </div>
@@ -113,10 +114,7 @@ export default async function DashboardPage({ searchParams }: Props) {
             ) : null}
             <div className="row-between">
               <div>
-                <div className="eyebrow" style={{ color: "var(--brass)" }}>
-                  Your next table
-                </div>
-                <h2 style={{ color: "#fff", margin: "4px 0 0", fontSize: "1.5rem" }}>{next.restaurant.name}</h2>
+                <h2 style={{ color: "#fff", margin: 0, fontSize: "1.5rem" }}>{next.restaurant.name}</h2>
                 <small style={{ color: "var(--muted)" }}>{next.restaurant.address}</small>
               </div>
               <span className="ref" style={{ fontFamily: "var(--mono)", letterSpacing: "0.08em", fontWeight: 600 }}>
@@ -236,9 +234,9 @@ export default async function DashboardPage({ searchParams }: Props) {
                     {e.status !== "OFFERED" ? (
                       <form action={leaveQueueAction}>
                         <input type="hidden" name="entryId" value={e.id} />
-                        <button className="btn btn-danger btn-sm" type="submit">
+                        <SubmitButton className="btn btn-danger btn-sm">
                           Leave queue
-                        </button>
+                        </SubmitButton>
                       </form>
                     ) : null}
                   </li>

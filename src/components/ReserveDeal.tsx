@@ -10,7 +10,7 @@ import { Icon } from "./Icon";
 function Submit({ disabled, label }: { disabled: boolean; label: string }) {
   const { pending } = useFormStatus();
   return (
-    <button className="btn btn-gold btn-block deal-reserve" type="submit" disabled={disabled || pending}>
+    <button className="btn btn-gold btn-block deal-reserve" type="submit" disabled={disabled || pending} aria-busy={pending || undefined}>
       <Icon name="tag" />
       {pending ? "Reserving…" : label}
     </button>

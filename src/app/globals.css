@@ -315,7 +315,6 @@ main.site-main { flex: 1; padding-top: 40px; padding-bottom: 96px; outline: none
 .section-title:has(> .section-head p) { align-items: baseline; }
 .section-title a { font-size: 0.94rem; font-weight: 600; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
 .section-title a:hover { color: var(--ember-ink); text-decoration: underline; }
-.eyebrow { font-size: 0.88rem; font-weight: 600; color: var(--muted); margin-bottom: 8px; display: inline-flex; align-items: center; gap: 8px; }
 .section-head { margin-bottom: 24px; }
 .section-head h2 { font-size: var(--fs-section); font-weight: 600; letter-spacing: -0.01em; margin-bottom: 8px; }
 .section-head p { color: var(--muted); margin: 0; max-width: 640px; }
@@ -361,6 +360,11 @@ main.site-main { flex: 1; padding-top: 40px; padding-bottom: 96px; outline: none
 .btn-lg { padding: 16px 28px; min-height: 52px; font-size: 1rem; border-radius: var(--radius); }
 .btn-block { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+/* Loading state: SubmitButton and every other button that sets aria-busy; .link-spin sits inside hero links */
+.btn[aria-busy="true"] { opacity: 0.8; cursor: progress; }
+.btn[aria-busy="true"]::before, .link-spin { content: ""; display: inline-block; flex: none; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: btn-spin 0.7s linear infinite; }
+.btn.btn-icon[aria-busy="true"] > svg { display: none; }
+@keyframes btn-spin { to { transform: rotate(360deg); } }
 .link-btn { background: none; border: 0; padding: 0; color: var(--ember-ink); font: inherit; cursor: pointer; text-decoration: underline; }
 
 .fav-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; border: 1px solid transparent; background: rgba(255, 252, 248, 0.94); box-shadow: 0 4px 14px rgba(46, 29, 24, 0.16); cursor: pointer; color: var(--heading); transition: transform 0.15s var(--ease), color 0.15s; }
@@ -940,14 +944,11 @@ details > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
 .deals-page > *, .deal-section > *, .deal-closed > * { min-width: 0; }
 .deals-page h1 { letter-spacing: -0.015em; }
 .deals-page .btn, .deals-page input, .deals-page select { font-family: inherit; }
-.deal-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 500; color: var(--ember-ink); }
-.deal-eyebrow svg { width: 16px; height: 16px; }
 
 /* Hero */
 .deal-hero { display: grid; grid-template-columns: 1fr; background: var(--night); border-radius: var(--radius-banner); overflow: hidden; box-shadow: var(--shadow-lg); }
 @media (min-width: 900px) { .deal-hero { grid-template-columns: 1.15fr 0.85fr; min-height: 380px; } }
 .deal-hero-copy { padding: clamp(28px, 4vw, 48px); display: flex; flex-direction: column; justify-content: center; gap: 16px; }
-.deal-hero .deal-eyebrow { color: var(--brass); }
 .deal-hero h1 { color: #fffcf8; font-family: var(--font-hero); text-transform: uppercase; font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem); line-height: 0.94; font-weight: 400; letter-spacing: 0.01em; margin: 0; max-width: 560px; }
 .deal-hero h1 em { color: #fff; font-style: normal; }
 .deal-hero-lead { color: var(--muted); max-width: 500px; font-size: 1rem; line-height: 1.6; margin: 0; }
@@ -1253,7 +1254,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 
 .ap-top { padding: 0; overflow: hidden; }
 .ap-top-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 24px 24px 20px; border-bottom: 1px solid var(--line); }
-.ap-kicker { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
 .ap-top-head h3 { margin: 0; font-size: 1.6rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
 .ap-top-head h3 a { color: var(--ink); text-decoration: none; }
 .ap-top-head h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -1619,10 +1619,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 .hb-arrow:hover { background: rgba(255, 252, 248, 0.14); border-color: #fffcf8; }
 .hb-arrow:focus-visible { outline: 2px solid #fffcf8; outline-offset: 2px; }
 .hb-arrow svg { width: 18px; height: 18px; }
-/* Very narrow phones: dots + pause already fill the row, so the arrows (which were clipped) step aside. */
-@media (max-width: 360px) { .hb-arrows { display: none; } }
-.hb-pause { font-size: 0.8rem; font-weight: 600; color: #fde3d2; background: none; border: 0; cursor: pointer; min-height: 44px; padding: 0 8px; }
-.hb-pause:hover { color: #fffcf8; }
 .home-search { position: relative; z-index: 2; margin-top: -48px; padding: 0 16px; }
 @media (min-width: 900px) { .home-search { padding: 0 40px; } }
 .home-search .search-panel { margin: 0 auto; max-width: none; }
@@ -1713,6 +1709,7 @@ html.sd-preload-out .pl-tray, html.sd-preload-out .pl-word { animation: pl-fade-
 @media (prefers-reduced-motion: reduce) { html.sd-preload .preloader { display: none; } }
 
 /* ---------- QR booking pass (part of the ticket) ---------- */
+.ticket .t-status { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 0.88rem; font-weight: 600; color: var(--brass); }
 .ticket .t-pass { border-top: 2px dashed var(--line); padding: 24px 32px; scroll-margin-top: 96px; }
 .pass-qr { display: flex; gap: 28px; align-items: center; }
 .pass-code { flex: none; padding: 0; border: 1px solid var(--line-strong); border-radius: 14px; background: #fff; cursor: zoom-in; overflow: hidden; line-height: 0; }

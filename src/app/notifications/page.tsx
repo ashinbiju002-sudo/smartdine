@@ -12,6 +12,7 @@ import {
 import { Icon } from "@/components/Icon";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Alert, Empty, Flash, PageHeader } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Notifications" };
 
@@ -53,9 +54,9 @@ export default async function NotificationsPage({ searchParams }: Props) {
             <div className="row">
               {unread > 0 ? (
                 <form action={markNotificationsReadAction}>
-                  <button className="btn btn-ghost btn-sm" type="submit">
+                  <SubmitButton className="btn btn-ghost btn-sm">
                     <Icon name="check" /> Mark all read
-                  </button>
+                  </SubmitButton>
                 </form>
               ) : null}
               {readCount > 0 ? (
@@ -101,9 +102,9 @@ export default async function NotificationsPage({ searchParams }: Props) {
               </li>
             ))}
           </ul>
-          <button className="btn btn-gold" type="submit" style={{ justifySelf: "start" }}>
+          <SubmitButton className="btn btn-gold" style={{ justifySelf: "start" }}>
             Save settings
-          </button>
+          </SubmitButton>
         </form>
       ) : items.length === 0 ? (
         <Empty icon="bell" title={tab === "unread" ? "You're all caught up" : "No notifications yet"} />
@@ -146,9 +147,9 @@ export default async function NotificationsPage({ searchParams }: Props) {
                 {n.link ? (
                   <form action={openNotificationAction}>
                     <input type="hidden" name="id" value={n.id} />
-                    <button className="btn btn-ghost btn-sm" type="submit">
+                    <SubmitButton className="btn btn-ghost btn-sm">
                       Open
-                    </button>
+                    </SubmitButton>
                   </form>
                 ) : null}
               </li>

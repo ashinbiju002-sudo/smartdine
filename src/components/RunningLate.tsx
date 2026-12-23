@@ -2,6 +2,7 @@ import { runningLateAction } from "@/app/actions/customer";
 import { fmtTime } from "@/lib/format";
 import { LATE_MAX_MIN, LATE_OPTIONS, expectedArrival } from "@/lib/logic/lateness";
 import { addMinutes } from "@/lib/logic/time";
+import { SubmitButton } from "@/components/SubmitButton";
 
 /** Strip of the booked slot (first hour) with a tick at the expected arrival. */
 export function LateStrip({ startAt, lateByMin }: { startAt: Date; lateByMin: number }) {
@@ -50,15 +51,15 @@ export function RunningLateCard({
         <input type="hidden" name="reservationId" value={reservationId} />
         <div className="late-options" role="group" aria-label="How late will you be">
           {LATE_OPTIONS.map((m) => (
-            <button key={m} className="btn btn-ghost btn-sm" type="submit" name="lateByMin" value={m} aria-pressed={lateByMin === m}>
+            <SubmitButton key={m} className="btn btn-ghost btn-sm" name="lateByMin" value={m} aria-pressed={lateByMin === m}>
               +{m} min
-            </button>
+            </SubmitButton>
           ))}
         </div>
         {lateByMin > 0 ? (
-          <button className="btn btn-ghost btn-sm" type="submit" name="lateByMin" value={0}>
+          <SubmitButton className="btn btn-ghost btn-sm" name="lateByMin" value={0}>
             I&apos;m on time after all
-          </button>
+          </SubmitButton>
         ) : null}
       </form>
       <p className="hint">
