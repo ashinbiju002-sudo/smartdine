@@ -728,10 +728,40 @@ All six were reproduced on a throwaway local database first. The existing 279 te
 - The live database was not touched. There is no migration and no new environment variable.
 
 ### Deployment
-- `1afde71` is pushed to `qr-checkin-and-qa`. It is not merged into `main` and not confirmed live.
+- `1afde71` was pushed to `qr-checkin-and-qa`, and went live through `main` in session 12.
 - The pull request could not be opened from here, because the GitHub CLI is not signed in on this computer.
 
 ### Open items
 - **Before live Razorpay keys**: a payment finished after the browser closes is only noticed when the diner presses Pay again or the booking changes. If it is paid just after cancelling, no refund starts. This needs a Razorpay webhook. Found by reading the code, not reproduced.
 - Just after midnight, the restaurant page does not show the remaining slots of the service that began the evening before.
 - Without Gemini, allergies outside the app's nine allergens, such as mustard, are ignored without a warning.
+
+## Session 12 - 2026-12-23: automatic carousels, button loaders and Autopilot example text
+
+### Requests
+1. Remove the pause button from the home hero, make the carousel automatic, add button loaders and remove the eyebrow text.
+2. Make the Popular cuisines row move by itself (first 3 seconds, then 1.5 seconds for both carousels).
+3. Make the example text in the Autopilot box visible, and move it so all of it can be read.
+4. Push each change to `main`.
+
+### What changed
+- **Home hero** (`HomeBanner.tsx`): no pause button. Slides change every 1.5 seconds, also with the mouse over them.
+- **Popular cuisines** (`CuisineRail.tsx`, new): moves one dish every 1.5 seconds. The row is repeated so it loops, because all 8 cuisines fit on a wide screen. It rests for about 3 seconds after someone scrolls it by hand.
+- **Button loaders** (`SubmitButton.tsx`, `LinkSpinner.tsx`, new): submit buttons and the hero links show a spinner while they work. Buttons that send data also lock. The menu on/off switches and sign out have no spinner.
+- **Eyebrow text**: small labels above headings removed from Deals, Autopilot and the dashboard. On the reservation page the booking status moved below the restaurant name.
+- **Autopilot example text** (`autopilot/page.tsx`, `globals.css`): darker, and it slides to its end and back when it does not fit the box.
+- Both carousels wait while the tab is hidden or keyboard focus is inside. They do not move on devices set to reduce motion, where the Autopilot example sits under its box instead.
+
+### Tests and verification
+- 315 of 315 tests pass, types are clean, the production build passes, and lint has 0 errors (the same older warning in `Floor3D.tsx`). No new automated tests were added.
+- Checked in Chrome on a local build with a throwaway database: carousel timing and looping, the spinners on a hero link, "Find tables" and "Sign in", and the Autopilot text at phone and desktop sizes.
+- The changed dashboard and reservation pages, and the Autopilot results, were not opened in a browser.
+
+### Deployment
+- Live on Vercel from `main`: `36557d1`, `6af1752`, `d2c9d00` and `7ec885f`. The session 11 fixes went live with the first one.
+- The carousels and the Autopilot text were checked on the live site. The spinners were not.
+- No migration and no new environment variable.
+
+### Open items
+- The hero may be too fast to read at 1.5 seconds. About 4 seconds was suggested.
+- The open items from session 11 still stand.
