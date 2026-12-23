@@ -1206,6 +1206,19 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 .ap-form { padding: 24px; display: grid; gap: 20px; }
 .ap-ask-row { display: flex; gap: 12px; }
 .ap-ask-row input { flex: 1; min-width: 0; min-height: 48px; font-size: 1rem; }
+/* Example text: readable colour, and it slides to its end and back only when it does not fit (100cqw = field width). */
+.ap-ask-box { position: relative; flex: 1 1 auto; min-width: 0; }
+.ap-ask-box input { width: 100%; padding-inline: 16px; }
+.ap-ask-box input::placeholder { color: transparent; }
+.ap-ask-example { position: absolute; inset: 0 17px; display: none; align-items: center; overflow: hidden; container-type: inline-size; pointer-events: none; color: var(--ink-2); font-size: 1rem; }
+.ap-ask-box input:placeholder-shown + .ap-ask-example { display: flex; }
+.ap-ask-example > span { flex: none; white-space: nowrap; animation: ap-ask-glide 6s ease-in-out infinite alternate; }
+@keyframes ap-ask-glide { 0%, 15% { transform: none; } 85%, 100% { transform: translateX(min(0px, calc(100cqw - 100%))); } }
+/* No motion: the whole example wraps onto as many lines as it needs. */
+@media (prefers-reduced-motion: reduce) {
+  .ap-ask-example { position: static; margin-top: 8px; font-size: var(--fs-support); }
+  .ap-ask-example > span { flex: 1; white-space: normal; animation: none; }
+}
 .ap-ask-row .btn { min-height: 48px; flex: none; }
 .ap-ask .hint { margin: 8px 0 0; }
 @media (max-width: 600px) { .ap-ask-row { flex-direction: column; } }

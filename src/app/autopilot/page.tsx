@@ -28,6 +28,8 @@ const FACTOR_LABELS: Record<Factor, string> = {
   rating: "Rating",
 };
 
+const ASK_EXAMPLE = "Veg lunch for 4 tomorrow at 1 pm, under ₹1,500, no peanuts";
+
 export default async function AutopilotPage({ searchParams }: Props) {
   const params = await searchParams;
   const user = await getCurrentUser();
@@ -131,7 +133,13 @@ export default async function AutopilotPage({ searchParams }: Props) {
             Describe your meal
           </label>
           <div className="ap-ask-row">
-            <input id="text" name="text" type="text" placeholder="Veg lunch for 4 tomorrow at 1 pm, under ₹1,500, no peanuts" />
+            <div className="ap-ask-box">
+              <input id="text" name="text" type="text" placeholder={ASK_EXAMPLE} />
+              {/* Drawn over the native placeholder, which cannot scroll: glides when the example is wider than the field. */}
+              <span className="ap-ask-example" aria-hidden>
+                <span>{ASK_EXAMPLE}</span>
+              </span>
+            </div>
             <SubmitButton className="btn btn-gold">
               Generate plan
             </SubmitButton>
