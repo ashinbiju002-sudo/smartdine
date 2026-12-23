@@ -12,6 +12,7 @@ import { dealIsClaimable } from "@/lib/services/deals";
 import { Icon } from "@/components/Icon";
 import { RestaurantCard } from "@/components/RestaurantCard";
 import { SmartDineHero } from "@/components/smartdine-hero";
+import { CuisineRail } from "@/components/CuisineRail";
 import { HomeBanner } from "@/components/HomeBanner";
 import { HeaderSearchReveal } from "@/components/HeaderSearchReveal";
 import { Cover, Flash, Stars, initials } from "@/components/ui";
@@ -156,23 +157,12 @@ export default async function HomePage({ searchParams }: Props) {
             All restaurants <Icon name="arrowRight" width={15} height={15} />
           </Link>
         </div>
-        <div className="cuisine-rail" role="list">
-          {cuisines.map((c) => {
+        <CuisineRail
+          items={cuisines.map((c) => {
             const cut = cuisineCutout(c.label);
-            return (
-              <Link key={c.label} role="listitem" href={`/restaurants?cuisine=${encodeURIComponent(c.label)}`} className="cuisine-chip">
-                <span className="cuisine-plate" aria-hidden>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={cut ?? cuisineImage(c.label)} alt="" loading="lazy" className={cut ? undefined : "is-photo"} />
-                </span>
-                <strong>{c.label}</strong>
-                <small>
-                  {c.count} restaurant{c.count === 1 ? "" : "s"}
-                </small>
-              </Link>
-            );
+            return { ...c, image: cut ?? cuisineImage(c.label), photo: !cut };
           })}
-        </div>
+        />
       </section>
 
       {/* Occasion table: pick an occasion or dishes, see matching restaurants */}
