@@ -5,12 +5,14 @@ import { useEffect, useRef, useState } from "react";
 
 export type CuisineItem = { label: string; count: number; image: string; photo: boolean };
 
-const INTERVAL = 3000;
+const INTERVAL = 1500;
+/** How long the row rests after someone scrolls it by hand. */
+const REST = 3000;
 /** All cuisines can fit on a wide screen, so the row is repeated to always have somewhere to scroll. */
 const COPIES = 3;
 
 /**
- * Homepage cuisine row: moves on by one dish every 3 seconds and loops without a visible jump.
+ * Homepage cuisine row: moves on by one dish every 1.5 seconds and loops without a visible jump.
  * It waits while the tab is hidden, keyboard focus is inside or someone is scrolling it by hand,
  * and stays a plain scrollable row for people who prefer reduced motion.
  */
@@ -29,13 +31,13 @@ export function CuisineRail({ items }: { items: CuisineItem[] }) {
   useEffect(() => {
     const el = rail.current;
     if (!auto || !el) return;
-    let touched = -INTERVAL;
+    let touched = -REST;
     const touch = () => {
       touched = performance.now();
     };
     const id = window.setInterval(() => {
       if (document.visibilityState !== "visible" || el.querySelector(":focus-visible")) return;
-      if (performance.now() - touched < INTERVAL) return;
+      if (performance.now() - touched < REST) return;
       const [first, second] = el.children as unknown as HTMLElement[];
       const step = second.offsetLeft - first.offsetLeft;
       const loop = step * items.length;
