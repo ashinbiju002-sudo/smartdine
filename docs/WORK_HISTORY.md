@@ -765,3 +765,30 @@ All six were reproduced on a throwaway local database first. The existing 279 te
 ### Open items
 - The hero may be too fast to read at 1.5 seconds. About 4 seconds was suggested.
 - The open items from session 11 still stand.
+
+## Session 13 - 2026-12-23: loading spinners on the remaining buttons
+
+### Requests
+1. Add button loaders.
+2. Commit, push and deploy the change.
+
+### What changed
+- **Links styled as buttons** (`ButtonLink.tsx`, new): 70 links, such as "Reserve table", "View details" and "Next", show a spinner over their label while the page loads. Use `ButtonLink` for any new link with the `btn` class.
+- **Header search, sign out and the partner menu switches** now use `SubmitButton`, so they show a spinner and lock while they work. This closes the gap noted in session 12.
+- **Interior designer**: only the pressed button spins. Publish says "Publishing…" while it works.
+
+### Issues found and fixed during the check
+- The first version made "Reserve table" wider while loading, so the restaurant card cut it off. The spinner now covers the label and the button keeps its size.
+
+### Tests and verification
+- 315 of 315 tests pass, types are clean, the production build passes, and lint has 0 errors (the same older warning in `Floor3D.tsx`). No new automated tests were added.
+- Checked in a headless browser on a local build, which read the live database: the spinner on "Reserve table", the partner sign-up link, the header search and "Find tables".
+- Sign out, the menu switches and the interior designer buttons were not clicked, because they need a login.
+
+### Deployment
+- `e2e5fd0` is live on Vercel from `main`. The live site serves the new styles, and the home, restaurants, login and deals pages load. The spinners were not clicked on the live site.
+- No migration and no new environment variable.
+
+### Open items
+- On the local build, opening a restaurant from "Reserve table" took about 6 to 7 seconds. The cause was not looked into, and that page was not timed on the live site.
+- The open items from sessions 11 and 12 still stand.
