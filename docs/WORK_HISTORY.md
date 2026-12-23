@@ -702,3 +702,36 @@ iOS Safari gives native date and time inputs their own width and ignores `width:
 ### Open items
 - Not checked on a real iPhone. Playwright's WebKit on Windows has no date or time inputs, so the iOS part is untested.
 - Not opened in the audit, but using the same shared styles: kitchen start times, editing an existing deal, the pre-order serving time and document expiry dates.
+
+---
+
+## Session 11 - 2026-12-23: bug check and six fixes
+
+### Requests
+1. Check the app for bugs.
+2. Fix six of the seven found, with tests. The seventh (payments) waits, as Razorpay is in test mode.
+3. Commit, push to `qr-checkin-and-qa` and open a pull request into `main`.
+
+### Issues found and fixed
+All six were reproduced on a throwaway local database first. The existing 279 tests did not cover them.
+- **Missed allergies** (`src/lib/logic/prefsParse.ts`): without Gemini, "allergic to peanuts and shellfish" kept only peanut, and "nut allergy" recorded nothing. Whole lists are now read, "nuts" means peanuts and tree nuts, and "seafood" means fish and shellfish. Unclear phrases lean towards avoiding the food.
+- **Bookings after midnight** (`availability.ts`, `reservations.ts`, `BookingWidget.tsx`): a restaurant open 18:00-02:00 offered 12:00, 12:30 and 1:00 am but refused them. They can now be booked and are marked "(next day)". Moving a booking, delay reports, pre-order serving times and kitchen start times use the same rule.
+- **Two pre-orders on one booking** (`orders.ts`): a group order could be added to a booking that already had a pre-order. It is now refused and the group stays open.
+- **Paused restaurants in Autopilot** (`services/autopilot.ts`): they were recommended although booking them failed. They are now listed as excluded, with the reason.
+- **Restaurant page error** (`restaurants/[id]/page.tsx`): an impossible date in a link, such as `?date=2027-01-45`, gave a 500 error. The page now opens on today.
+- **Meal times** (`whenWhere.ts`): without Gemini, "dinner at 9" and "tonight at 7" were both read as 8 pm. The meal now decides between morning and evening.
+
+### Tests and verification
+- 36 new tests. 315 of 315 pass, types are clean, the production build passes, and lint has 0 errors (the same older warning in `Floor3D.tsx`).
+- On the built app with a throwaway database, the restaurant page opened with impossible dates, and the booking form carried the next day's date for a 00:30 slot.
+- The screens were not clicked through in a browser. Razorpay, email and file uploads were not tested.
+- The live database was not touched. There is no migration and no new environment variable.
+
+### Deployment
+- `1afde71` is pushed to `qr-checkin-and-qa`. It is not merged into `main` and not confirmed live.
+- The pull request could not be opened from here, because the GitHub CLI is not signed in on this computer.
+
+### Open items
+- **Before live Razorpay keys**: a payment finished after the browser closes is only noticed when the diner presses Pay again or the booking changes. If it is paid just after cancelling, no refund starts. This needs a Razorpay webhook. Found by reading the code, not reproduced.
+- Just after midnight, the restaurant page does not show the remaining slots of the service that began the evening before.
+- Without Gemini, allergies outside the app's nine allergens, such as mustard, are ignored without a warning.
