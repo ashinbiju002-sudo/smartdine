@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 import { requirePartner } from "@/lib/auth";
 import { withMessage } from "@/lib/format";
 import { ALLERGENS } from "@/lib/logic/allergens";
-import { combineDateTime, parseHM, toDateInput } from "@/lib/logic/time";
+import { combineDateTime, parseHM, timeAround, toDateInput } from "@/lib/logic/time";
 import { cancelReservation, setReservationStatus } from "@/lib/services/reservations";
 import { confirmCheckIn, lookupPass, undoCheckIn, type ScanResult } from "@/lib/services/checkin";
 import { fail, type Result } from "@/lib/result";
@@ -298,7 +298,7 @@ export async function servingAdvanceAction(fd: FormData) {
 export async function servingOverrideAction(fd: FormData) {
   const { restaurant } = await requirePartner();
   const task = await prisma.servingTask.findUnique({ where: { id: str(fd, "taskId") } });
-  const startAt = task ? combineDateTime(toDateInput(task.targetServeAt), str(fd, "startTime")) : null;
+  const startAt = task ? timeAround(task.targetServeAt, str(fd, "startTime")) : null;
   if (!startAt) redirect(withMessage("/partner/kitchen", "error", "Enter a valid start time."));
   const r = await updateServingTask(str(fd, "taskId"), restaurant.id, { type: "override", startAt });
   redirect(withMessage("/partner/kitchen", r.ok ? "ok" : "error", r.ok ? "Start time overridden." : r.error));

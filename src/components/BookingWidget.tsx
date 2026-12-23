@@ -24,6 +24,7 @@ const AVAIL = {
 const SELECTED_COLOR = "#3b5b8c";
 
 export interface WidgetSlot {
+  date: string; // YYYY-MM-DD the slot starts on: the next day for times after midnight
   time: string; // HH:MM
   label: string; // "7:30 PM"
   bestTableId: string | null;
@@ -72,7 +73,7 @@ export function BookingWidget({
   initialTime?: string;
   interior: InteriorDoc;
 }) {
-  const firstFree = slots.find((s) => s.bestTableId && (!initialTime || s.time >= initialTime)) ?? slots.find((s) => s.bestTableId);
+  const firstFree = slots.find((s) => s.bestTableId && s.time === initialTime) ?? slots.find((s) => s.bestTableId && (!initialTime || s.time >= initialTime)) ?? slots.find((s) => s.bestTableId);
   const [time, setTime] = useState<string | null>(firstFree?.time ?? null);
   const slot = slots.find((s) => s.time === time) ?? null;
   const [picked, setPicked] = useState<string | null>(null);
@@ -98,7 +99,7 @@ export function BookingWidget({
   return (
     <form action={reserveAction} className="stack">
       <input type="hidden" name="restaurantId" value={restaurantId} />
-      <input type="hidden" name="date" value={date} />
+      <input type="hidden" name="date" value={slot?.date ?? date} />
       <input type="hidden" name="partySize" value={party} />
       <input type="hidden" name="time" value={time ?? ""} />
       <input type="hidden" name="tableId" value={tableId ?? ""} />

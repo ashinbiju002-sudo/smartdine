@@ -40,12 +40,89 @@ export const KNOWN_CUISINES = [
   "desserts",
 ];
 
+/** Everyday words that stand for more than one allergen. */
+const ALLERGEN_GROUPS: Record<string, string[]> = { nut: ["peanut", "tree_nut"], seafood: ["fish", "shellfish"] };
+const ALLERGEN_TERMS: [string, string[]][] = [
+  ...Object.entries(ALLERGEN_WORDS).flatMap(([tag, words]) => words.map((w): [string, string[]] => [w, [tag]])),
+  ...Object.entries(ALLERGEN_GROUPS),
+];
+const FILLER = /^(?:(?:to|any|all|the|also|both|raw|some|no|kinds? of|types? of)\s+)+/;
+const LIST_BREAK = /\s*(,|&|\/|\+|\b(?:and|or|nor)\b)\s*/;
+/** What may follow the last food of a list: "no peanuts or eggs for 4 people". */
+const AFTER_FOOD = /^(?:$|(?:for|under|at|in|on|by|with|around|please|thanks|today|tomorrow|tonight|budget|dish(?:es)?|products?|items?|food|seeds?|oil)\b)/;
+
+/** The allergens a list item starts with, and what follows them. */
+function leadingAllergen(item: string): { tags: string[]; rest: string } | null {
+  const s = item.trim().replace(FILLER, "");
+  for (const [word, tags] of ALLERGEN_TERMS) {
+    const m = new RegExp(`^${word}(?:s|es)?(?![a-z])`).exec(s);
+    if (m) return { tags, rest: s.slice(m[0].length).trim() };
+  }
+  return null;
+}
+
+/** The allergens a list item ends with, and what comes before them. */
+function trailingAllergen(item: string): { tags: string[]; before: string } | null {
+  const s = item.trim();
+  for (const [word, tags] of ALLERGEN_TERMS) {
+    const m = new RegExp(`(?:^|[^a-z])(${word}(?:s|es)?)$`).exec(s);
+    if (m) return { tags, before: s.slice(0, s.length - m[1].length).trim() };
+  }
+  return null;
+}
+
+/**
+ * Allergens named anywhere in a list: "allergic to peanuts, milk and eggs", "nut and egg allergy",
+ * "no peanuts or eggs", "dairy and gluten free". When a phrase is unclear it errs towards avoiding the food.
+ */
+function findAllergens(text: string): Set<string> {
+  const found = new Set<string>();
+  const add = (tags: string[]) => tags.forEach((t) => found.add(t));
+
+  // The foods come after the trigger.
+  const forward = (start: number, allergy: boolean) => {
+    const parts = text.slice(start).split(/[.;!?]|\bbut\b/)[0].split(LIST_BREAK); // item, separator, item, ...
+    for (let i = 0; i < parts.length; i += 2) {
+      const item = parts[i].trim();
+      if (!item) continue;
+      const comma = i > 0 && parts[i - 1] === ",";
+      const hit = leadingAllergen(item);
+      if (!hit) {
+        // Step over one unknown food ("kiwi and peanuts"); anything longer has left the list.
+        if (item.includes(" ") || (!allergy && parts[i + 1] === ",")) return;
+        continue;
+      }
+      // After "no peanuts, " a dish may follow that the diner does want: "fish curry", "seafood for 2".
+      if (!allergy && i > 0 && (!AFTER_FOOD.test(hit.rest) || (comma && hit.tags === ALLERGEN_GROUPS.seafood))) return;
+      add(hit.tags);
+      if (hit.rest && !allergy) return;
+    }
+  };
+  for (const m of text.matchAll(/\ballerg(?:ic|y|ies)\b\s*(?:(?:to|:|-|are|is|includes?)\s*|(?=[a-z])(?!(?:and|or|but|for|please)\b))/g)) forward(m.index + m[0].length, true);
+  for (const m of text.matchAll(/\b(?:no|without|avoid|can'?t (?:eat|have)|cannot (?:eat|have))\s+/g)) forward(m.index + m[0].length, false);
+
+  // The foods come before the trigger.
+  for (const m of text.matchAll(/[- ](?:allerg(?:ic|y|ies)|free)\b/g)) {
+    const parts = text.slice(0, m.index).split(/[.;!?]|\bbut\b/).at(-1)!.split(LIST_BREAK);
+    for (let i = parts.length - 1; i >= 0; i -= 2) {
+      const hit = trailingAllergen(parts[i]);
+      if (!hit) break;
+      const last = i === parts.length - 1;
+      // Earlier items must be the food alone or open the list ("I have a peanut and egg allergy").
+      if (!last && hit.before && !/(?:^|\s)(?:a|an|have|has|with|got|severe)$/.test(hit.before)) break;
+      add(hit.tags);
+      if (hit.before) break;
+    }
+  }
+  return found;
+}
+
 function hasWord(text: string, word: string): boolean {
   return new RegExp(`(^|[^a-z])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(text);
 }
 
 export function parseFreeText(input: string): ParsedPrefs {
-  const text = ` ${input.toLowerCase().replace(/\s+/g, " ")} `;
+  const text = ` ${input.toLowerCase().replace(/\u2019/g, "'").replace(/\s+/g, " ")} `;
   const out: ParsedPrefs = { allergies: [], dislikes: [], cuisines: [], notes: [] };
   if (!input.trim()) return out;
 
@@ -70,31 +147,23 @@ export function parseFreeText(input: string): ParsedPrefs {
     out.notes.push("Spice: spicy OK");
   }
 
-  // Allergies: "allergic to X", "X allergy", "no X", "without X", "X-free"
-  for (const [tag, words] of Object.entries(ALLERGEN_WORDS)) {
-    for (const w of words) {
-      const allergyContext = new RegExp(
-        `(allerg\\w* (to )?(\\w+ )?${w}|${w} allerg|(no|without|avoid) ${w}|${w}[- ]free)`,
-      );
-      if (allergyContext.test(text)) {
-        if (!out.allergies.includes(tag)) {
-          out.allergies.push(tag);
-          out.notes.push(`Avoid allergen: ${tag.replace("_", " ")}`);
-        }
-        break;
-      }
-    }
+  // Allergies
+  const allergens = findAllergens(text);
+  for (const tag of Object.keys(ALLERGEN_WORDS)) {
+    if (!allergens.has(tag)) continue;
+    out.allergies.push(tag);
+    out.notes.push(`Avoid allergen: ${tag.replace("_", " ")}`);
   }
 
   // Dislikes: "no onion", "don't like mushroom", "hate X" (non-allergen words)
   const dislikeRe = /(?:no|without|don'?t like|dislike|hate)\s+([a-z]+)/g;
-  const allergenWordSet = new Set(Object.values(ALLERGEN_WORDS).flat());
+  const allergenWordSet = new Set(ALLERGEN_TERMS.map(([w]) => w));
   let m: RegExpExecArray | null;
   while ((m = dislikeRe.exec(text))) {
     const word = m[1];
     if (["spicy", "spice", "more", "longer", "than", "time", "rush", "wait"].includes(word)) continue;
-    if (allergenWordSet.has(word)) continue;
     const singular = word.endsWith("s") ? word.slice(0, -1) : word;
+    if (allergenWordSet.has(word) || allergenWordSet.has(singular)) continue;
     if (!out.dislikes.includes(singular)) {
       out.dislikes.push(singular);
       out.notes.push(`Dislikes: ${singular}`);
@@ -103,6 +172,7 @@ export function parseFreeText(input: string): ParsedPrefs {
 
   // Cuisines
   for (const c of KNOWN_CUISINES) {
+    if (c === "seafood" && allergens.has("fish") && allergens.has("shellfish")) continue; // named to avoid it
     if (text.includes(c) && !out.cuisines.includes(c)) {
       out.cuisines.push(c);
       out.notes.push(`Cuisine: ${c}`);

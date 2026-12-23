@@ -10,7 +10,7 @@ import { COURSE_ORDER, planForTime } from "@/lib/logic/timePlanner";
 import { evaluateBaseline, forecastDay } from "@/lib/logic/crowd";
 import { ruleBasedWait } from "@/lib/logic/queue";
 import { maxCapacity, nextFreeAt } from "@/lib/logic/availability";
-import { addMinutes, combineDateTime, parseHM, toDateInput, toTimeInput } from "@/lib/logic/time";
+import { addMinutes, combineDateTime, dayFromLink, parseHM, toDateInput, toTimeInput } from "@/lib/logic/time";
 import { bookingsBetween, dayAvailability } from "@/lib/services/reservations";
 import { hasPrefs, prefsOf, toDish } from "@/lib/services/menu";
 import { findAlternatives, recommendDishesFor } from "@/lib/services/recommendations";
@@ -60,8 +60,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
 
   const now = new Date();
   const today = toDateInput(now);
-  const dateParam = sp(query, "date") ?? today;
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && dateParam >= today ? dateParam : today;
+  const date = dayFromLink(sp(query, "date"), today);
   const party = Math.max(1, Math.min(20, Number(sp(query, "party") ?? "2") || 2));
   const planMinutes = Number(sp(query, "plan") ?? "") || null;
   const wantedTime = sp(query, "time") ?? "";
@@ -94,8 +93,9 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
   // Diners only ever see the restaurant's published interior (never a partner's draft).
   const interior = await loadInterior(r.id, floorTables, "published");
   const widgetSlots: WidgetSlot[] = slots.map((s) => ({
+    date: toDateInput(s.startAt),
     time: toTimeInput(s.startAt),
-    label: fmtTime(s.startAt),
+    label: `${fmtTime(s.startAt)}${toDateInput(s.startAt) === date ? "" : " (next day)"}`,
     bestTableId: s.table?.id ?? null,
     free: s.freeFittingTables,
     tables: s.tables,

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { prisma } from "../db";
 import { aiChat, aiJsonResult, describeAiError } from "../ai";
 import { ALLERGENS, splitList } from "../logic/allergens";
-import { rankCandidates, SLOT_SEARCH_WINDOW_MIN, type AutopilotInput, type AutopilotResult, type Candidate } from "../logic/autopilot";
+import { rankCandidates, SLOT_SEARCH_WINDOW_MIN, type AutopilotInput, type AutopilotResult, type Candidate, type Exclusion } from "../logic/autopilot";
 import { parseFreeText, KNOWN_CUISINES, type ParsedPrefs } from "../logic/prefsParse";
 import { parseWhenWhere, type WhenWhere } from "../logic/whenWhere";
 import { fmtDateTime, fmtTime, inr } from "../format";
@@ -19,7 +19,12 @@ export async function runAutopilot(input: AutopilotInput): Promise<AutopilotResu
     include: { tables: true, menuItems: { include: { ingredients: true } } },
   });
   const candidates: Candidate[] = [];
+  const paused: Exclusion[] = [];
   for (const r of restaurants) {
+    if (!r.acceptingBookings) {
+      paused.push({ restaurantId: r.id, name: r.name, reason: "Online bookings are paused" });
+      continue;
+    }
     candidates.push({
       restaurant: {
         id: r.id,
@@ -38,7 +43,8 @@ export async function runAutopilot(input: AutopilotInput): Promise<AutopilotResu
       slot: await findSlotNear(r, input.startAt, input.guests, SLOT_SEARCH_WINDOW_MIN),
     });
   }
-  return rankCandidates(input, candidates);
+  const ranked = rankCandidates(input, candidates);
+  return { ...ranked, excluded: [...ranked.excluded, ...paused] };
 }
 
 const aiPrefsSchema = z.object({

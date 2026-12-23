@@ -24,17 +24,33 @@ export function parseWhenWhere(text: string, areas: string[], now: Date = new Da
     if (day >= 0) out.dayOffset = (day - now.getDay() + 7) % 7 || 7;
   }
 
-  const t = /\b(?:at|around|by|@|for)?\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/.exec(q) ?? /\b(?:at|around|by)\s+(\d{1,2})[:.](\d{2})\b/.exec(q);
-  if (t) {
-    let h = Number(t[1]);
-    const m = Number(t[2] ?? 0);
-    const ap = t[3];
-    if (ap === "pm" && h < 12) h += 12;
-    if (ap === "am" && h === 12) h = 0;
+  const lunch = /\blunch\b/.test(q);
+  const evening = /\b(dinner|tonight|evening|night)\b/.test(q);
+  const breakfast = /\bbreakfast\b/.test(q);
+  const set = (h: number, m: number) => {
     if (h <= 23 && m <= 59) out.time = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-  } else if (/\b(lunch)\b/.test(q)) out.time = "13:00";
+  };
+  /** The meal says which half of the day a bare "9" is in; null when the hour does not suit the meal. */
+  const byMeal = (h: number): number | null => {
+    if (lunch) return h === 11 || h === 12 ? h : h >= 1 && h <= 4 ? h + 12 : null;
+    if (evening) return h >= 5 && h <= 11 ? h + 12 : null;
+    return breakfast && h >= 5 && h <= 11 ? h : null;
+  };
+
+  const ampm = /\b(?:at|around|by|@|for)?\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/.exec(q);
+  const clock = /\b(?:at|around|by)\s+(\d{1,2})[:.](\d{2})\b/.exec(q);
+  const bare = /\b(?:at|around|by)\s+(\d{1,2})\b(?![:.]\d|\s*(?:people|persons|guests|pax|friends|of us|stars?|min|hour|hr|rs|rupees|%))/.exec(q);
+  const bareHour = bare ? byMeal(Number(bare[1])) : null;
+  if (ampm) {
+    let h = Number(ampm[1]);
+    if (ampm[3] === "pm" && h < 12) h += 12;
+    if (ampm[3] === "am" && h === 12) h = 0;
+    set(h, Number(ampm[2] ?? 0));
+  } else if (clock) set(byMeal(Number(clock[1])) ?? Number(clock[1]), Number(clock[2]));
+  else if (bareHour != null) set(bareHour, 0);
+  else if (lunch) out.time = "13:00";
   else if (/\b(dinner|tonight)\b/.test(q)) out.time = "20:00";
-  else if (/\bbreakfast\b/.test(q)) out.time = "09:00";
+  else if (breakfast) out.time = "09:00";
 
   return out;
 }

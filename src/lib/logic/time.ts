@@ -24,6 +24,27 @@ export function combineDateTime(date: string, hm: string): Date | null {
   }
 }
 
+const onDay = (d: Date, days: number) => toDateInput(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days));
+
+/** The first time the clock shows `hm` at or after `from`: 00:10 for a 23:30 booking is the next day. */
+export function timeOnOrAfter(from: Date, hm: string): Date | null {
+  const same = combineDateTime(toDateInput(from), hm);
+  return same && same < from ? combineDateTime(onDay(from, 1), hm) : same;
+}
+
+/** `hm` on the day of `target`, or on the day next to it when midnight lies between them (23:50 for a course due 00:05). */
+export function timeAround(target: Date, hm: string): Date | null {
+  const same = combineDateTime(toDateInput(target), hm);
+  if (!same) return null;
+  const hours = (same.getTime() - target.getTime()) / 3_600_000;
+  return hours > 18 ? combineDateTime(onDay(target, -1), hm) : hours < -18 ? combineDateTime(onDay(target, 1), hm) : same;
+}
+
+/** A "YYYY-MM-DD" from a link when it is a real date that is not in the past, otherwise today. */
+export function dayFromLink(param: string | undefined, today: string): string {
+  return param && param >= today && combineDateTime(param, "00:00") ? param : today;
+}
+
 export function addMinutes(d: Date, minutes: number): Date {
   return new Date(d.getTime() + minutes * 60_000);
 }

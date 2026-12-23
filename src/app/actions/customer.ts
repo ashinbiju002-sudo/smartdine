@@ -8,7 +8,7 @@ import { lockRow } from "@/lib/lock";
 import { requireUser } from "@/lib/auth";
 import { withMessage } from "@/lib/format";
 import { ALLERGENS } from "@/lib/logic/allergens";
-import { combineDateTime, toDateInput } from "@/lib/logic/time";
+import { combineDateTime, timeOnOrAfter } from "@/lib/logic/time";
 import { cancelReservation, createReservation, modifyReservation, reportRunningLate } from "@/lib/services/reservations";
 import { cancelOrder, createPreorder, type OrderLineInput } from "@/lib/services/orders";
 import { joinQueue, leaveQueue } from "@/lib/services/queue";
@@ -143,7 +143,7 @@ export async function preorderAction(fd: FormData) {
   if (str(fd, "confirm") !== "on") redirect(withMessage(`/reservations/${id}`, "error", "Please confirm the pre-order."));
   const res = await prisma.reservation.findUnique({ where: { id } });
   const serveTime = str(fd, "serveTime");
-  const serveAt = res && serveTime ? combineDateTime(toDateInput(res.startAt), serveTime) : null;
+  const serveAt = res && serveTime ? timeOnOrAfter(res.startAt, serveTime) : null;
   const r = await createPreorder(id, user.id, orderLines(fd), serveAt);
   redirect(withMessage(`/reservations/${id}`, r.ok ? "ok" : "error", r.ok ? "Pre-order sent to the kitchen." : r.error));
 }

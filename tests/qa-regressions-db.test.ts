@@ -1,7 +1,7 @@
 // Regressions found in the December 2026 QA pass. Real services on a throwaway local PostgreSQL database.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Restaurant, User } from "@prisma/client";
-import { combineDateTime } from "../src/lib/logic/time";
+import { combineDateTime, dayFromLink, timeAround, timeOnOrAfter, toDateInput, toTimeInput } from "../src/lib/logic/time";
 import { useTestDatabase } from "./support/db";
 
 process.env.QR_SECRET = "test-secret-".repeat(4);
@@ -28,6 +28,7 @@ let svc: typeof import("../src/lib/services/reservations") &
   typeof import("../src/lib/services/recovery") &
   typeof import("../src/lib/services/deals") &
   typeof import("../src/lib/services/groups") &
+  typeof import("../src/lib/services/autopilot") &
   typeof import("../src/lib/services/payments");
 let owner: User, diner: User;
 let rest: Restaurant, other: Restaurant;
@@ -57,6 +58,7 @@ beforeAll(async () => {
     ...(await import("../src/lib/services/recovery")),
     ...(await import("../src/lib/services/deals")),
     ...(await import("../src/lib/services/groups")),
+    ...(await import("../src/lib/services/autopilot")),
     ...(await import("../src/lib/services/payments")),
   };
   owner = await newUser("PARTNER");
@@ -78,6 +80,55 @@ describe("dates", () => {
     expect(combineDateTime("2026-02-31", "19:00")).toBeNull();
     expect(combineDateTime("2026-13-01", "19:00")).toBeNull();
     expect(combineDateTime("2028-02-29", "19:00")).not.toBeNull();
+  });
+  it("fall back to today when a link carries an impossible or past date", () => {
+    const today = "2026-12-23";
+    for (const bad of [undefined, "", "2027-01-45", "2027-13-01", "2027-02-31", "2026-12-22", "zzzz"]) expect(dayFromLink(bad, today)).toBe(today);
+    expect(dayFromLink("2027-01-10", today)).toBe("2027-01-10");
+  });
+  it("cross midnight in the right direction", () => {
+    const at = (d: number, h: number, m: number) => new Date(2027, 0, d, h, m);
+    expect(timeOnOrAfter(at(9, 23, 30), "00:10")).toEqual(at(10, 0, 10));
+    expect(timeOnOrAfter(at(9, 19, 0), "19:10")).toEqual(at(9, 19, 10));
+    expect(timeAround(at(10, 0, 5), "23:50")).toEqual(at(9, 23, 50));
+    expect(timeAround(at(9, 23, 50), "00:05")).toEqual(at(10, 0, 5));
+    expect(timeAround(at(9, 19, 0), "18:30")).toEqual(at(9, 18, 30));
+  });
+});
+
+describe("restaurants open past midnight", () => {
+  it("take, move and find bookings after midnight, but not after closing", async () => {
+    const night = await prisma.restaurant.create({
+      data: { ownerId: owner.id, name: "Night", area: "Kochi", status: "APPROVED", openTime: "18:00", closeTime: "02:00", slotMinutes: 30, diningMinutes: 60, cancelCutoffMin: 0, tables: { create: { label: "N1", capacity: 4 } } },
+      include: { tables: true },
+    });
+    const day = toDateInput(new Date(Date.now() + 3 * 24 * 60 * MIN));
+    const late = (await svc.dayAvailability(night, day, 2)).filter((s) => toDateInput(s.startAt) !== day);
+    expect(late.map((s) => toTimeInput(s.startAt))).toEqual(["00:00", "00:30", "01:00"]);
+    // What the booking form sends: the slot's own date and time.
+    const startAt = combineDateTime(toDateInput(late[1].startAt), toTimeInput(late[1].startAt))!;
+    expect((await svc.findSlotNear(night, startAt, 2, 30))?.startAt).toEqual(startAt);
+    const r = await svc.createReservation({ customerId: diner.id, restaurantId: night.id, startAt, partySize: 2 });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.value.startAt).toEqual(startAt);
+    expect((await svc.modifyReservation(r.value.id, diner, late[2].startAt, 2)).ok).toBe(true);
+    const closed = await svc.modifyReservation(r.value.id, diner, new Date(startAt.getTime() + 60 * MIN), 2);
+    expect(closed.ok).toBe(false);
+  });
+});
+
+describe("autopilot", () => {
+  it("does not recommend a restaurant that paused bookings", async () => {
+    const make = (name: string, acceptingBookings: boolean) =>
+      prisma.restaurant.create({
+        data: { ownerId: owner.id, name, area: "Pauseville", status: "APPROVED", acceptingBookings, openTime: "10:00", closeTime: "23:00", slotMinutes: 30, diningMinutes: 60, tables: { create: { label: "P1", capacity: 4 } }, menuItems: { create: { name: "Thali", price: 200, course: "MAIN", prepMinutes: 10, ingredientsKnown: true } } },
+      });
+    await make("Open one", true);
+    await make("Paused one", false);
+    const startAt = combineDateTime(toDateInput(new Date(Date.now() + 3 * 24 * 60 * MIN)), "13:00")!;
+    const r = await svc.runAutopilot({ budget: 2000, guests: 2, minutes: 90, startAt, area: "Pauseville", cuisines: [], prefs: { dietType: "ANY", spiceMax: 4, allergies: [], dislikes: [] } });
+    expect(r.plans.map((p) => p.name)).toEqual(["Open one"]);
+    expect(r.excluded).toContainEqual(expect.objectContaining({ name: "Paused one", reason: "Online bookings are paused" }));
   });
 });
 
@@ -119,6 +170,18 @@ describe("pre-orders", () => {
 });
 
 describe("groups", () => {
+  it("cannot add a second pre-order to a booking that already has one", async () => {
+    const res = await booking(diner, 120 * 60);
+    expect((await svc.createPreorder(res.id, diner.id, [{ menuItemId: dishId, quantity: 1 }], null)).ok).toBe(true);
+    const code = await svc.createGroup(diner, rest.id, "Dinner");
+    if (!code.ok) throw new Error(code.error);
+    await svc.saveSelections(code.value, diner, [{ menuItemId: dishId, quantity: 2 }], "", true);
+    const r = await svc.confirmGroupOrder(code.value, diner, res.id, "EQUAL");
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("already has a pre-order") });
+    expect(await prisma.order.count({ where: { reservationId: res.id } })).toBe(1);
+    expect((await prisma.groupSession.findUniqueOrThrow({ where: { code: code.value } })).status).toBe("OPEN");
+  });
+
   it("place one combined order on a double submit", async () => {
     const res = await booking(diner, 96 * 60);
     const code = await svc.createGroup(diner, rest.id, "Dinner");

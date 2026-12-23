@@ -20,6 +20,21 @@ describe("parseWhenWhere", () => {
     expect(parseWhenWhere("quick lunch", areas, wed).time).toBe("13:00");
     expect(parseWhenWhere("dinner tonight", areas, wed)).toMatchObject({ dayOffset: 0, time: "20:00" });
   });
+  it.each<[string, string | undefined]>([
+    ["dinner at 9", "21:00"],
+    ["tonight at 7 for 4", "19:00"],
+    ["tomorrow night around 8", "20:00"],
+    ["dinner at 9:30", "21:30"],
+    ["dinner at 19:30", "19:30"],
+    ["lunch at 1", "13:00"],
+    ["lunch at 12", "12:00"],
+    ["breakfast at 8", "08:00"],
+    ["dinner at 9 pm", "21:00"],
+    ["dinner for 9", "20:00"],
+    ["table at 8", undefined],
+  ])("reads the hour in: %s", (text, time) => {
+    expect(parseWhenWhere(text, areas, wed).time).toBe(time);
+  });
   it("resolves weekday names to the next such day", () => {
     expect(parseWhenWhere("friday dinner", areas, wed).dayOffset).toBe(2);
     expect(parseWhenWhere("wednesday dinner", areas, wed).dayOffset).toBe(7);

@@ -20,7 +20,10 @@ export interface OrderLineInput {
 
 export const DEFAULT_FIRST_SERVE_OFFSET_MIN = 10;
 
-/** Validates lines against the restaurant menu and creates the order with its serving plan. */
+/**
+ * Validates lines against the restaurant menu and creates the order with its serving plan. One open
+ * pre-order per booking, solo or group; callers hold the reservation's row lock.
+ */
 export async function createOrderTx(
   tx: Tx,
   opts: {
@@ -35,6 +38,9 @@ export async function createOrderTx(
   const lines = opts.lines.filter((l) => l.quantity > 0);
   if (lines.length === 0) throw new BusinessError("Select at least one dish.");
   if (lines.some((l) => !Number.isInteger(l.quantity) || l.quantity > 20)) throw new BusinessError("Invalid quantity.");
+
+  const existing = await tx.order.findFirst({ where: { reservationId: opts.reservationId, status: { in: ["CONFIRMED", "PREPARING"] } } });
+  if (existing) throw new BusinessError("This reservation already has a pre-order. Cancel it first to change it.");
 
   const restaurant = await tx.restaurant.findUniqueOrThrow({ where: { id: opts.restaurantId } });
   if (restaurant.status !== "APPROVED") throw new BusinessError("This restaurant is not taking pre-orders right now.");
@@ -108,10 +114,6 @@ export async function createPreorder(
       if (!res || res.customerId !== customerId) throw new BusinessError("Reservation not found.");
       if (res.status !== "CONFIRMED") throw new BusinessError("Pre-orders need a confirmed reservation.");
       if (res.startAt <= new Date()) throw new BusinessError("This reservation has already started.");
-      const existing = await tx.order.findFirst({
-        where: { reservationId, status: { in: ["CONFIRMED", "PREPARING"] } },
-      });
-      if (existing) throw new BusinessError("This reservation already has a pre-order. Cancel it first to change it.");
       const serveAt = firstServeAt ?? addMinutes(res.startAt, DEFAULT_FIRST_SERVE_OFFSET_MIN);
       if (serveAt < res.startAt || serveAt > res.endAt) {
         throw new BusinessError("The first course must be served during your reservation.");

@@ -1,4 +1,4 @@
-import { addMinutes, combineDateTime, parseHM } from "./time";
+import { addMinutes, combineDateTime, parseHM, toDateInput } from "./time";
 
 export interface Interval {
   startAt: Date;
@@ -59,6 +59,15 @@ export function withinHours(
   if (closeOffset <= 0) closeOffset += 24 * 60;
   const close = addMinutes(open, closeOffset);
   return startAt >= open && addMinutes(startAt, diningMinutes) <= close;
+}
+
+/**
+ * True when the window fits any service, including one that opened the evening before and runs past
+ * midnight: 00:30 on Sunday belongs to Saturday's 18:00-02:00.
+ */
+export function withinService(startAt: Date, minutes: number, openTime: string, closeTime: string): boolean {
+  const dayBefore = new Date(startAt.getFullYear(), startAt.getMonth(), startAt.getDate() - 1);
+  return [startAt, dayBefore].some((d) => withinHours(startAt, minutes, toDateInput(d), openTime, closeTime));
 }
 
 export function freeTables(tables: TableLite[], bookings: BookingLite[], window: Interval): TableLite[] {

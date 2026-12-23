@@ -6,7 +6,7 @@ import {
   slotOptions,
   slotTimes,
   tableStates,
-  withinHours,
+  withinService,
   type BookingLite,
   type SlotOption,
   type TableState,
@@ -130,13 +130,11 @@ export async function findSlotNear(
 ): Promise<CandidateSlot | null> {
   const now = new Date();
   const latest = addMinutes(startAt, windowMin);
-  const slots = slotTimes(
-    toDateInput(startAt),
-    restaurant.openTime,
-    restaurant.closeTime,
-    restaurant.slotMinutes,
-    restaurant.diningMinutes,
-  ).filter((s) => s >= startAt && s <= latest && s > now);
+  // The evening before is included: its service may run past midnight into the requested time.
+  const dayBefore = new Date(startAt.getFullYear(), startAt.getMonth(), startAt.getDate() - 1);
+  const slots = [dayBefore, startAt]
+    .flatMap((d) => slotTimes(toDateInput(d), restaurant.openTime, restaurant.closeTime, restaurant.slotMinutes, restaurant.diningMinutes))
+    .filter((s) => s >= startAt && s <= latest && s > now);
   if (slots.length === 0) return null;
   const bookings = await bookingsBetween(
     prisma,
@@ -183,8 +181,7 @@ export async function createReservation(input: CreateReservationInput): Promise<
       if (!r.acceptingBookings) {
         throw new BusinessError(r.pauseNote ? `Online bookings are paused: ${r.pauseNote}` : "Online bookings are paused at this restaurant right now.");
       }
-      const date = toDateInput(input.startAt);
-      if (!withinHours(input.startAt, r.diningMinutes, date, r.openTime, r.closeTime)) {
+      if (!withinService(input.startAt, r.diningMinutes, r.openTime, r.closeTime)) {
         throw new BusinessError("That time is outside the restaurant's opening hours.");
       }
       const duplicate = await tx.reservation.findFirst({
@@ -293,7 +290,7 @@ export async function modifyReservation(
       if (!r.acceptingBookings) {
         throw new BusinessError(r.pauseNote ? `Online bookings are paused: ${r.pauseNote}` : "Online bookings are paused at this restaurant right now.");
       }
-      if (!withinHours(newStartAt, r.diningMinutes, toDateInput(newStartAt), r.openTime, r.closeTime)) {
+      if (!withinService(newStartAt, r.diningMinutes, r.openTime, r.closeTime)) {
         throw new BusinessError("That time is outside the restaurant's opening hours.");
       }
       // A new time clears a running-late report; a change of party size keeps it and its longer hold.
@@ -449,7 +446,7 @@ export async function reportRunningLate(reservationId: string, customer: User, n
       const r = res.restaurant;
       const hold = lateHold(res.startAt, res.endAt, res.lateByMin, newLateMin);
       const arrival = expectedArrival(res.startAt, newLateMin);
-      if (newLateMin > res.lateByMin && !withinHours(arrival, minutesBetween(arrival, hold.endAt), toDateInput(res.startAt), r.openTime, r.closeTime)) {
+      if (newLateMin > res.lateByMin && !withinService(arrival, minutesBetween(arrival, hold.endAt), r.openTime, r.closeTime)) {
         throw new BusinessError(`${r.name} closes too soon to hold the table that long. Please call the restaurant.`);
       }
 

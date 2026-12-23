@@ -30,6 +30,37 @@ describe("parseFreeText", () => {
     expect(p.guests).toBeUndefined();
     expect(p.minutes).toBe(45);
   });
+  it.each<[string, string[]]>([
+    ["allergic to peanuts and shellfish", ["peanut", "shellfish"]],
+    ["allergic to milk, eggs", ["dairy", "egg"]],
+    ["allergic to kiwi, sesame seeds & soy for 4 people", ["soy", "sesame"]],
+    ["allergic to nuts", ["peanut", "tree_nut"]],
+    ["dinner for 2, nut allergy", ["peanut", "tree_nut"]],
+    ["I have a peanut and egg allergy", ["peanut", "egg"]],
+    ["no peanuts or eggs under 1500", ["peanut", "egg"]],
+    ["no onion or peanuts", ["peanut"]],
+    ["we can’t eat walnuts", ["tree_nut"]],
+    ["dairy and gluten free lunch", ["dairy", "gluten"]],
+    ["allergic to seafood", ["fish", "shellfish"]],
+  ])("finds every allergen in: %s", (text, tags) => {
+    expect(parseFreeText(text).allergies).toEqual(tags);
+  });
+  it.each<[string, string[]]>([
+    ["no peanuts, fish curry for 2", ["peanut"]],
+    ["no peanuts, seafood for 2", ["peanut"]],
+    ["nut allergy, fish curry for 2", ["peanut", "tree_nut"]],
+    ["nut allergy and fish curry", ["peanut", "tree_nut"]],
+    ["fish curry, allergic to milk", ["dairy"]],
+    ["no eggplant", []],
+    ["coconut fish curry with egg", []],
+    ["no allergies, cheese pizza", []],
+  ])("does not turn wanted food into an allergy: %s", (text, tags) => {
+    expect(parseFreeText(text).allergies).toEqual(tags);
+  });
+  it("does not search for seafood when the diner must avoid it", () => {
+    expect(parseFreeText("allergic to seafood").cuisines).toEqual([]);
+    expect(parseFreeText("seafood, no peanuts").cuisines).toEqual(["seafood"]);
+  });
   it("returns nothing for empty text", () => {
     expect(parseFreeText("").notes).toEqual([]);
   });

@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { fmtTime, sp } from "@/lib/format";
 import { dietAllows, splitList, type DietType } from "@/lib/logic/allergens";
 import { bayesianRating } from "@/lib/logic/recommend";
-import { combineDateTime, toDateInput } from "@/lib/logic/time";
+import { combineDateTime, dayFromLink, toDateInput } from "@/lib/logic/time";
 import { daySlots } from "@/lib/services/reservations";
 import { recentBookingCounts } from "@/lib/services/recommendations";
 import { Icon } from "@/components/Icon";
@@ -38,8 +38,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
   const diet = (sp(params, "diet") ?? (user?.role === "CUSTOMER" && user.dietType !== "ANY" ? user.dietType : "") ?? "") as DietType | "";
   const party = Math.max(1, Math.min(20, Number(sp(params, "party") ?? "2") || 2));
   const today = toDateInput(new Date());
-  const dateParam = sp(params, "date") ?? today;
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && dateParam >= today ? dateParam : today;
+  const date = dayFromLink(sp(params, "date"), today);
   const time = sp(params, "time") ?? "";
   const wanted = time ? combineDateTime(date, time) : null;
   const onlyAvailable = sp(params, "available") === "1";
