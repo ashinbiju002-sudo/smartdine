@@ -10,6 +10,8 @@ export interface ParsedPrefs {
   dietType?: DietType;
   spiceMax?: number;
   allergies: string[];
+  /** Foods named as an allergy that are not one of the app's allergens, e.g. "mustard". */
+  otherAllergies: string[];
   dislikes: string[];
   cuisines: string[];
   notes: string[]; // human-readable list of what was understood
@@ -51,6 +53,35 @@ const LIST_BREAK = /\s*(,|&|\/|\+|\b(?:and|or|nor)\b)\s*/;
 /** What may follow the last food of a list: "no peanuts or eggs for 4 people". */
 const AFTER_FOOD = /^(?:$|(?:for|under|at|in|on|by|with|around|please|thanks|today|tomorrow|tonight|budget|dish(?:es)?|products?|items?|food|seeds?|oil)\b)/;
 
+/** Words that end a food name or are not a food: "allergic to mustard for 4", "severe allergy". */
+const NOT_FOOD = new Set(
+  ("a an the i we my our am is are was be been have has had having with got get no not any some all other also both only just very really so " +
+    "to of or and but for from under at in on by around near please thanks today tomorrow tonight now budget max " +
+    "friendly aware safe severe serious mild bad strong slight known food foods nut-free special dietary allergy allergies allergic allergen allergens " +
+    "anything nothing none something everything it them that this these those which who he she they his her their you your " +
+    "want wants need needs love loves like likes prefer looking find book table time quick spicy spice veg vegetarian vegan non-veg halal jain " +
+    "breakfast brunch lunch dinner meal supper drinks birthday anniversary date party family group " +
+    "people persons guests pax friends friend wife husband partner son daughter kid kids child children mother father mom mum dad one two three four")
+    .split(" "),
+);
+const foodWord = (w: string) => /^[a-z][a-z-]*$/.test(w) && !NOT_FOOD.has(w);
+
+/** The unlisted food a phrase starts with (up to 3 words), and whether anything follows it. */
+function leadingFood(item: string): { food: string; rest: boolean } | null {
+  const words = item.trim().replace(FILLER, "").split(" ");
+  let n = 0;
+  while (n < 3 && n < words.length && foodWord(words[n])) n++;
+  return n ? { food: words.slice(0, n).join(" "), rest: n < words.length } : null;
+}
+
+/** The unlisted food a phrase ends with (up to 2 words), and whether anything comes before it. */
+function trailingFood(item: string): { food: string; rest: boolean } | null {
+  const words = item.trim().split(" ");
+  let n = 0;
+  while (n < 2 && n < words.length && foodWord(words[words.length - 1 - n])) n++;
+  return n ? { food: words.slice(-n).join(" "), rest: n < words.length } : null;
+}
+
 /** The allergens a list item starts with, and what follows them. */
 function leadingAllergen(item: string): { tags: string[]; rest: string } | null {
   const s = item.trim().replace(FILLER, "");
@@ -74,13 +105,15 @@ function trailingAllergen(item: string): { tags: string[]; before: string } | nu
 /**
  * Allergens named anywhere in a list: "allergic to peanuts, milk and eggs", "nut and egg allergy",
  * "no peanuts or eggs", "dairy and gluten free". When a phrase is unclear it errs towards avoiding the food.
+ * Foods outside the app's allergens are collected in `other`, but only after a clear "allergic to" or before "allergy".
  */
-function findAllergens(text: string): Set<string> {
+function findAllergens(text: string): { found: Set<string>; other: Set<string> } {
   const found = new Set<string>();
+  const other = new Set<string>();
   const add = (tags: string[]) => tags.forEach((t) => found.add(t));
 
   // The foods come after the trigger.
-  const forward = (start: number, allergy: boolean) => {
+  const forward = (start: number, allergy: boolean, named = false) => {
     const parts = text.slice(start).split(/[.;!?]|\bbut\b/)[0].split(LIST_BREAK); // item, separator, item, ...
     for (let i = 0; i < parts.length; i += 2) {
       const item = parts[i].trim();
@@ -88,6 +121,13 @@ function findAllergens(text: string): Set<string> {
       const comma = i > 0 && parts[i - 1] === ",";
       const hit = leadingAllergen(item);
       if (!hit) {
+        // After a comma only a single word still reads as part of the list, not a dish the diner wants.
+        const unlisted = named ? leadingFood(item) : null;
+        if (unlisted && !(comma && unlisted.food.includes(" "))) {
+          other.add(unlisted.food);
+          if (unlisted.rest) return;
+          continue;
+        }
         // Step over one unknown food ("kiwi and peanuts"); anything longer has left the list.
         if (item.includes(" ") || (!allergy && parts[i + 1] === ",")) return;
         continue;
@@ -98,7 +138,7 @@ function findAllergens(text: string): Set<string> {
       if (hit.rest && !allergy) return;
     }
   };
-  for (const m of text.matchAll(/\ballerg(?:ic|y|ies)\b\s*(?:(?:to|:|-|are|is|includes?)\s*|(?=[a-z])(?!(?:and|or|but|for|please)\b))/g)) forward(m.index + m[0].length, true);
+  for (const m of text.matchAll(/\ballerg(?:ic|y|ies)\b\s*(?:(?:to|:|-|are|is|includes?)\s*|(?=[a-z])(?!(?:and|or|but|for|please)\b))/g)) forward(m.index + m[0].length, true, /(?:to|:|-|are|is|includes?)\s*$/.test(m[0]));
   for (const m of text.matchAll(/\b(?:no|without|avoid|can'?t (?:eat|have)|cannot (?:eat|have))\s+/g)) forward(m.index + m[0].length, false);
 
   // The foods come before the trigger.
@@ -106,15 +146,22 @@ function findAllergens(text: string): Set<string> {
     const parts = text.slice(0, m.index).split(/[.;!?]|\bbut\b/).at(-1)!.split(LIST_BREAK);
     for (let i = parts.length - 1; i >= 0; i -= 2) {
       const hit = trailingAllergen(parts[i]);
-      if (!hit) break;
       const last = i === parts.length - 1;
+      if (!hit) {
+        const unlisted = /allerg(?:y|ies)$/.test(m[0]) ? trailingFood(parts[i]) : null;
+        // Earlier items count only as a single word joined by "and": "kiwi and mustard allergy".
+        if (!unlisted || (!last && (unlisted.food.includes(" ") || parts[i + 1] === ","))) break;
+        other.add(unlisted.food);
+        if (unlisted.rest) break;
+        continue;
+      }
       // Earlier items must be the food alone or open the list ("I have a peanut and egg allergy").
       if (!last && hit.before && !/(?:^|\s)(?:a|an|have|has|with|got|severe)$/.test(hit.before)) break;
       add(hit.tags);
       if (hit.before) break;
     }
   }
-  return found;
+  return { found, other };
 }
 
 function hasWord(text: string, word: string): boolean {
@@ -123,7 +170,7 @@ function hasWord(text: string, word: string): boolean {
 
 export function parseFreeText(input: string): ParsedPrefs {
   const text = ` ${input.toLowerCase().replace(/\u2019/g, "'").replace(/\s+/g, " ")} `;
-  const out: ParsedPrefs = { allergies: [], dislikes: [], cuisines: [], notes: [] };
+  const out: ParsedPrefs = { allergies: [], otherAllergies: [], dislikes: [], cuisines: [], notes: [] };
   if (!input.trim()) return out;
 
   // Diet
@@ -148,11 +195,16 @@ export function parseFreeText(input: string): ParsedPrefs {
   }
 
   // Allergies
-  const allergens = findAllergens(text);
+  const { found: allergens, other } = findAllergens(text);
   for (const tag of Object.keys(ALLERGEN_WORDS)) {
     if (!allergens.has(tag)) continue;
     out.allergies.push(tag);
     out.notes.push(`Avoid allergen: ${tag.replace("_", " ")}`);
+  }
+
+  for (const food of other) {
+    out.otherAllergies.push(food);
+    out.notes.push(`Avoid (allergy): ${food}`);
   }
 
   // Dislikes: "no onion", "don't like mushroom", "hate X" (non-allergen words)

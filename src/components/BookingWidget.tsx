@@ -74,8 +74,10 @@ export function BookingWidget({
   interior: InteriorDoc;
 }) {
   const firstFree = slots.find((s) => s.bestTableId && s.time === initialTime) ?? slots.find((s) => s.bestTableId && (!initialTime || s.time >= initialTime)) ?? slots.find((s) => s.bestTableId);
-  const [time, setTime] = useState<string | null>(firstFree?.time ?? null);
-  const slot = slots.find((s) => s.time === time) ?? null;
+  // Just after midnight the same clock time can be listed for tonight and for the next night, so the date is part of the key.
+  const keyOf = (s: WidgetSlot) => `${s.date} ${s.time}`;
+  const [slotKey, setSlotKey] = useState<string | null>(firstFree ? keyOf(firstFree) : null);
+  const slot = slots.find((s) => keyOf(s) === slotKey) ?? null;
   const [picked, setPicked] = useState<string | null>(null);
   const tableId = picked && slot?.tables.find((t) => t.id === picked)?.state === "FREE" ? picked : slot?.bestTableId ?? null;
   const { placed, rows } = useMemo(() => layoutTables(tables), [tables]);
@@ -91,8 +93,8 @@ export function BookingWidget({
     return { id: t.id, label: t.label, capacity: t.capacity, x: t.x, y: t.y, shape: resolveShape(t), color: a.color, status: t.id === tableId ? "Your table" : a.text, disabled: st !== "FREE", zone: t.zone, features: featuresOf(t) };
   });
 
-  function choose(t: string) {
-    setTime(t);
+  function choose(key: string) {
+    setSlotKey(key);
     setPicked(null);
   }
 
@@ -101,7 +103,7 @@ export function BookingWidget({
       <input type="hidden" name="restaurantId" value={restaurantId} />
       <input type="hidden" name="date" value={slot?.date ?? date} />
       <input type="hidden" name="partySize" value={party} />
-      <input type="hidden" name="time" value={time ?? ""} />
+      <input type="hidden" name="time" value={slot?.time ?? ""} />
       <input type="hidden" name="tableId" value={tableId ?? ""} />
       <input type="hidden" name="back" value={`/restaurants/${restaurantId}?date=${date}&party=${party}#book`} />
 
@@ -114,18 +116,18 @@ export function BookingWidget({
           {slots.map((s) =>
             s.bestTableId ? (
               <button
-                key={s.time}
+                key={keyOf(s)}
                 type="button"
                 role="radio"
-                aria-checked={time === s.time}
+                aria-checked={slot === s}
                 className="slot free"
-                onClick={() => choose(s.time)}
+                onClick={() => choose(keyOf(s))}
               >
                 {s.label}
                 <small>{s.free} table{s.free === 1 ? "" : "s"}</small>
               </button>
             ) : (
-              <span key={s.time} className="slot full" aria-label={`${s.label} fully booked`}>
+              <span key={keyOf(s)} className="slot full" aria-label={`${s.label} fully booked`}>
                 {s.label}
                 <small>full</small>
               </span>

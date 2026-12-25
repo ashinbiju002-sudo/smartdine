@@ -33,6 +33,8 @@ export interface DinerPrefs {
   dietType: DietType;
   spiceMax: number; // 0..4
   allergies: string[];
+  /** Allergies outside ALLERGENS ("mustard"), in the diner's words. Restaurants do not tag these, so only names can be checked. */
+  otherAllergies?: string[];
   dislikes: string[];
 }
 
@@ -87,6 +89,19 @@ function worse(a: SuitabilityStatus, b: SuitabilityStatus): SuitabilityStatus {
   return rank[a] >= rank[b] ? a : b;
 }
 
+/** "mangoes" and "mango" are the same food. */
+function singular(word: string): string {
+  return word.replace(/ies$/, "y").replace(/oes$/, "o").replace(/([^s])s$/, "$1");
+}
+
+/** Whether a dish or ingredient name mentions the food: "Mustard oil" or "mustard" for "mustard seeds". */
+function mentions(name: string, food: string): boolean {
+  const words = (s: string) => s.toLowerCase().split(/[^a-z]+/).filter(Boolean).map(singular).join(" ");
+  const n = words(name);
+  const f = words(food).replace(/(?<=[a-z]) (?:seed|oil|powder|paste|sauce)$/, ""); // the form does not matter for an allergy
+  return n !== "" && f !== "" && (n.includes(f) || ` ${f} `.includes(` ${n} `));
+}
+
 export function assessDish(dish: DishLite, prefs: DinerPrefs): Suitability {
   let status: SuitabilityStatus = "SUITABLE";
   const reasons: string[] = [];
@@ -115,6 +130,17 @@ export function assessDish(dish: DishLite, prefs: DinerPrefs): Suitability {
           `Contains ${allergenConflicts.map((a) => ALLERGEN_LABELS[a] ?? a).join(", ")}`,
         );
       }
+    }
+  }
+
+  for (const food of prefs.otherAllergies ?? []) {
+    if (mentions(dish.name, food) || dish.ingredients.some((i) => mentions(i.name, food))) {
+      status = "UNSUITABLE";
+      allergenConflicts.push(food);
+      reasons.push(`Contains ${food}`);
+    } else if (dataMissing) {
+      status = worse(status, "CAUTION");
+      reasons.push(`Ingredients not provided by restaurant - may contain ${food}`);
     }
   }
 

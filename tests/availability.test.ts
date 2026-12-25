@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeTables, overlaps, pickTable, slotTimes, withinHours, type TableLite } from "@/lib/logic/availability";
+import { currentLastSeating, freeTables, overlaps, pickTable, slotTimes, upcomingSlots, withinHours, type TableLite } from "@/lib/logic/availability";
 
 const t = (h: number, m = 0) => new Date(2030, 0, 10, h, m);
 const tables: TableLite[] = [
@@ -54,5 +54,27 @@ describe("slotTimes / withinHours", () => {
     expect(withinHours(t(19, 30), 90, "2030-01-10", "11:00", "21:00")).toBe(true);
     expect(withinHours(t(20), 90, "2030-01-10", "11:00", "21:00")).toBe(false);
     expect(withinHours(t(10), 90, "2030-01-10", "11:00", "21:00")).toBe(false);
+  });
+});
+
+describe("a service that runs past midnight", () => {
+  const night = { openTime: "18:00", closeTime: "02:00", slotMinutes: 30, diningMinutes: 60 };
+  const at = (d: number, h: number, m = 0) => new Date(2030, 0, d, h, m);
+  it("still offers the rest of last night's service just after midnight", () => {
+    const slots = upcomingSlots(night, "2030-01-10", at(10, 0, 10));
+    expect(slots.slice(0, 3)).toEqual([at(10, 0, 30), at(10, 1), at(10, 18)]);
+    expect(slots.at(-1)).toEqual(at(11, 1));
+    expect(new Set(slots.map(Number)).size).toBe(slots.length);
+  });
+  it("adds nothing after last seating, on other days or for daytime hours", () => {
+    expect(upcomingSlots(night, "2030-01-10", at(10, 1, 5))[0]).toEqual(at(10, 18));
+    expect(upcomingSlots(night, "2030-01-11", at(10, 0, 10))[0]).toEqual(at(11, 18));
+    expect(upcomingSlots({ ...night, openTime: "11:00", closeTime: "22:00" }, "2030-01-10", at(10, 0, 10))[0]).toEqual(at(10, 11));
+  });
+  it("knows the last seating of the service that is running", () => {
+    expect(currentLastSeating(night, at(10, 0, 10))).toEqual(at(10, 1));
+    expect(currentLastSeating(night, at(10, 19))).toEqual(at(11, 1));
+    expect(currentLastSeating(night, at(10, 1, 5))).toBeNull();
+    expect(currentLastSeating(night, at(10, 12))).toBeNull();
   });
 });

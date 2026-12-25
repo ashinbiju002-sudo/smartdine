@@ -70,6 +70,32 @@ export function withinService(startAt: Date, minutes: number, openTime: string, 
   return [startAt, dayBefore].some((d) => withinHours(startAt, minutes, toDateInput(d), openTime, closeTime));
 }
 
+const previousDay = (d: Date) => toDateInput(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
+
+type Hours = { openTime: string; closeTime: string; slotMinutes: number; diningMinutes: number };
+
+/**
+ * Start times still bookable for `date`. Today also includes what is left of the service that opened
+ * the evening before: at 00:10 the 00:30 and 01:00 tables of an 18:00-02:00 restaurant can be booked.
+ */
+export function upcomingSlots(r: Hours, date: string, now: Date): Date[] {
+  const days = date === toDateInput(now) ? [previousDay(now), date] : [date];
+  return days.flatMap((d) => slotTimes(d, r.openTime, r.closeTime, r.slotMinutes, r.diningMinutes)).filter((s) => s > now);
+}
+
+/** Last seating time of the service running at `now` (it may have opened yesterday), or null when closed for seating. */
+export function currentLastSeating(r: Hours, now: Date): Date | null {
+  for (const d of [previousDay(now), toDateInput(now)]) {
+    const open = combineDateTime(d, r.openTime);
+    if (!open) continue;
+    let length = parseHM(r.closeTime) - parseHM(r.openTime);
+    if (length <= 0) length += 24 * 60;
+    const last = addMinutes(open, length - r.diningMinutes);
+    if (now >= open && now <= last) return last;
+  }
+  return null;
+}
+
 export function freeTables(tables: TableLite[], bookings: BookingLite[], window: Interval): TableLite[] {
   return tables.filter(
     (t) => t.active && !bookings.some((b) => b.tableId === t.id && overlaps(b, window)),

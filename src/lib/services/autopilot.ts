@@ -142,6 +142,7 @@ export async function interpretFreeText(text: string, userId: string | null, are
     dietType: d.dietType && d.dietType !== "ANY" ? d.dietType : rules.dietType,
     spiceMax: d.spiceMax ?? rules.spiceMax,
     allergies: [...new Set([...rules.allergies, ...d.allergies])],
+    otherAllergies: rules.otherAllergies, // the AI may only answer with the app's own allergens
     dislikes: [...new Set([...rules.dislikes, ...d.dislikes.map((s) => s.toLowerCase())])],
     cuisines: [...new Set([...rules.cuisines, ...d.cuisines.filter((c) => KNOWN_CUISINES.includes(c))])],
     notes: [],
@@ -152,6 +153,7 @@ export async function interpretFreeText(text: string, userId: string | null, are
   if (merged.dietType) merged.notes.push(`Diet: ${merged.dietType.toLowerCase()}`);
   if (merged.spiceMax != null) merged.notes.push(`Max spice level: ${merged.spiceMax}`);
   merged.allergies.forEach((a) => merged.notes.push(`Avoid allergen: ${a.replace("_", " ")}`));
+  merged.otherAllergies.forEach((a) => merged.notes.push(`Avoid (allergy): ${a}`));
   merged.dislikes.forEach((a) => merged.notes.push(`Dislikes: ${a}`));
   merged.cuisines.forEach((c) => merged.notes.push(`Cuisine: ${c}`));
 
@@ -175,11 +177,12 @@ export async function summarizePlans(
   userText: string,
   userId: string | null,
 ): Promise<PlanSummary> {
+  const allergies = [...input.prefs.allergies, ...(input.prefs.otherAllergies ?? [])];
   const facts: string[] = [
     `Request: ${input.guests} guests, total budget ${inr(input.budget)}, ${input.minutes} min available, at ${fmtDateTime(input.startAt)}` +
       `${input.area ? `, area ${input.area}` : ""}${input.cuisines.length ? `, cuisines ${input.cuisines.join("/")}` : ""}` +
       `${input.prefs.dietType !== "ANY" ? `, diet ${input.prefs.dietType.toLowerCase()}` : ""}` +
-      `${input.prefs.allergies.length ? `, allergies ${input.prefs.allergies.join(", ")}` : ""}.`,
+      `${allergies.length ? `, allergies ${allergies.join(", ")}` : ""}.`,
   ];
   if (userText) facts.push(`Diner's own words: "${userText.slice(0, 300)}"`);
   result.plans.slice(0, 3).forEach((p, i) => {

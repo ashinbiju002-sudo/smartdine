@@ -11,7 +11,7 @@ import { prefsOf } from "@/lib/services/menu";
 import { interpretFreeText, runAutopilot, summarizePlans, type PlanSummary } from "@/lib/services/autopilot";
 import type { AutopilotInput, AutopilotResult } from "@/lib/logic/autopilot";
 import { reserveAction } from "@/app/actions/customer";
-import { AllergyCaveat, Empty, Flash, PageHeader } from "@/components/ui";
+import { Alert, AllergyCaveat, Empty, Flash, PageHeader } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { aiEnabled } from "@/lib/ai";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -58,6 +58,7 @@ export default async function AutopilotPage({ searchParams }: Props) {
         dietType: (["ANY", "VEGETARIAN", "VEGAN"].includes(sp(params, "diet") ?? "") ? sp(params, "diet") : "ANY") as DietType,
         spiceMax: Math.max(0, Math.min(4, Number(sp(params, "spice") ?? "4"))),
         allergies: arr("allergies").filter((a) => (ALLERGENS as readonly string[]).includes(a)),
+        otherAllergies: (sp(params, "otherAllergies") ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
         dislikes: (sp(params, "dislikes") ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
       }
     : profile;
@@ -79,6 +80,7 @@ export default async function AutopilotPage({ searchParams }: Props) {
       dietType: p.dietType ?? prefs.dietType,
       spiceMax: p.spiceMax ?? prefs.spiceMax,
       allergies: [...new Set([...prefs.allergies, ...p.allergies])],
+      otherAllergies: [...new Set([...(prefs.otherAllergies ?? []), ...p.otherAllergies])],
       dislikes: [...new Set([...prefs.dislikes, ...p.dislikes])],
     };
   }
@@ -109,11 +111,14 @@ export default async function AutopilotPage({ searchParams }: Props) {
   // Shown on the closed "Food and allergies" row, so applied filters are never hidden.
   const prefsParts = [
     prefs.dietType !== "ANY" ? DIET_LABELS[prefs.dietType] : null,
-    prefs.allergies.length ? `No ${prefs.allergies.map((a) => ALLERGEN_LABELS[a as keyof typeof ALLERGEN_LABELS].toLowerCase()).join(", ")}` : null,
+    prefs.allergies.length || prefs.otherAllergies?.length
+      ? `No ${[...prefs.allergies.map((a) => ALLERGEN_LABELS[a as keyof typeof ALLERGEN_LABELS].toLowerCase()), ...(prefs.otherAllergies ?? [])].join(", ")}`
+      : null,
     cuisines.length ? `${cuisines.length} cuisine${cuisines.length === 1 ? "" : "s"}` : null,
     prefs.dislikes.length ? `${prefs.dislikes.length} left out` : null,
   ].filter(Boolean);
   const prefsSummary = prefsParts.length ? prefsParts.join(" · ") : "No restrictions";
+  const otherAllergies = prefs.otherAllergies ?? [];
   const canBook = user?.role === "CUSTOMER";
 
   return (
@@ -238,6 +243,10 @@ export default async function AutopilotPage({ searchParams }: Props) {
               </label>
             ))}
           </div>
+          <div className="field">
+            <label htmlFor="otherAllergies">Other allergies</label>
+            <input id="otherAllergies" name="otherAllergies" type="text" defaultValue={otherAllergies.join(", ")} placeholder="Mustard, kiwi" />
+          </div>
         </fieldset>
         </details>
 
@@ -281,6 +290,12 @@ export default async function AutopilotPage({ searchParams }: Props) {
             </h2>
             <span className="ap-meta">{startAt ? fmtDateTime(startAt) : ""}</span>
           </div>
+          {otherAllergies.length > 0 ? (
+            <Alert tone="warn">
+              <strong>We cannot fully check for {otherAllergies.join(", ")}.</strong> Restaurants do not label it as an allergen here. Dishes that
+              name it, or that have no ingredient list, are left out, but others may still contain it. Confirm with the restaurant before you eat.
+            </Alert>
+          ) : null}
           {prefs.allergies.length > 0 ? <AllergyCaveat /> : null}
 
           {!top ? (

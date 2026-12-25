@@ -99,9 +99,15 @@ export async function recommendRestaurants(user: User | null, opts: { limit?: nu
 }
 
 /** Dish suggestions for one restaurant, from real order history and the diner's settings. */
-export async function recommendDishesFor(restaurantId: string, user: User | null, limit = 3): Promise<DishRec[]> {
+export async function recommendDishesFor(
+  restaurantId: string,
+  user: User | null,
+  limit = 3,
+  /** The restaurant's menu when the caller is loading it anyway, to save a second query. */
+  menu?: Promise<Parameters<typeof toDish>[0][]>,
+): Promise<DishRec[]> {
   const [items, counts, mine] = await Promise.all([
-    prisma.menuItem.findMany({ where: { restaurantId }, include: { ingredients: true } }),
+    menu ?? prisma.menuItem.findMany({ where: { restaurantId }, include: { ingredients: true } }),
     prisma.orderItem.groupBy({
       by: ["menuItemId"],
       where: { order: { restaurantId, status: { not: "CANCELLED" } } },

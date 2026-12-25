@@ -58,3 +58,16 @@ describe("assessDish", () => {
     expect(isEligible(dish({ available: false, ingredients: [] }), prefs())).toBe(false);
   });
 });
+
+describe("allergies outside the app's list", () => {
+  const mustard = prefs({ otherAllergies: ["mustard seeds"] });
+  it("rules out dishes that name the food", () => {
+    const named = dish({ ingredients: [{ name: "Mustard oil", allergenTag: null, removable: true }] });
+    expect(assessDish(named, prefs({ otherAllergies: ["mustard"] })).status).toBe("UNSUITABLE");
+    expect(assessDish(dish({ name: "Mustard Fish Curry" }), mustard).status).toBe("UNSUITABLE");
+  });
+  it("never treats missing ingredient data as safe, and leaves other dishes alone", () => {
+    expect(isEligible(dish({ ingredientsKnown: false, ingredients: [] }), mustard)).toBe(false);
+    expect(isEligible(dish(), mustard)).toBe(true);
+  });
+});

@@ -240,7 +240,7 @@ export function rankCandidates(input: AutopilotInput, candidates: Candidate[]): 
     if (input.prefs.dietType !== "ANY") {
       reasons.push(`${eligible.length} dishes match ${input.prefs.dietType.toLowerCase()} preference`);
     }
-    if (input.prefs.allergies.length > 0) {
+    if (input.prefs.allergies.length > 0 || input.prefs.otherAllergies?.length) {
       const unknown = available.filter((d) => assessDish(d, input.prefs).dataMissing).length;
       if (unknown > 0) warnings.push(`${unknown} dishes lack allergen data and were left out`);
     }

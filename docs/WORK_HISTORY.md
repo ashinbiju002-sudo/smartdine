@@ -792,3 +792,28 @@ All six were reproduced on a throwaway local database first. The existing 279 te
 ### Open items
 - On the local build, opening a restaurant from "Reserve table" took about 6 to 7 seconds. The cause was not looked into, and that page was not timed on the live site.
 - The open items from sessions 11 and 12 still stand.
+
+
+## Session 14 - 2026-12-25: slower page, late-night slots, unlisted allergies and hero speed
+
+### Request
+Fix the open items from sessions 11 to 13, except the Razorpay webhook.
+
+### What changed
+- **Restaurant page speed** (`restaurants/[id]/page.tsx`): the main query loaded its parts one after another, and each query costs about 1 second from this computer to the Frankfurt database. The parts now load side by side, and three duplicate lookups are gone.
+- **Late-night slots** (`availability.ts`, `reservations.ts`, `BookingWidget.tsx`): just after midnight, the remaining slots of the evening before are listed for today, everywhere slots are shown. The "Walk in now?" card also counts that service as open.
+- **Unlisted allergies** (`prefsParse.ts`, `allergens.ts`, `autopilot/page.tsx`): "allergic to mustard" is now recognised, with or without Gemini. Autopilot leaves out dishes that name the food or have no ingredient list, and warns that it cannot fully check. The form has a new "Other allergies" field.
+- **Home hero** (`HomeBanner.tsx`): 4 seconds per slide. Popular cuisines stays at 1.5 seconds.
+
+### Tests and verification
+- 21 new tests. 336 of 336 pass, types are clean, the production build passes, and lint has 0 errors (the same older warning in `Floor3D.tsx`).
+- On a local build reading the live database, the restaurant page took about 4 seconds once warm (session 13 noted 6 to 7). The live site, before this change, took 0.6 to 1.5 seconds.
+- Late-night slots and the Autopilot warning were checked on a local build with a throwaway database. The late-night case used opening hours that run past the current time, not a real midnight.
+- Not checked: the hero timing in a browser, Autopilot with Gemini on, and a booking made by clicking a late-night slot.
+
+### Deployment
+- Not deployed. No migration and no new environment variable.
+
+### Open items
+- The Razorpay webhook from session 11 is still needed before live keys.
+- "Other allergies" is not saved in the diner's profile, so it must be entered for each Autopilot search.

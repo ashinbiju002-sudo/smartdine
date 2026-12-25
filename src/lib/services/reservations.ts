@@ -6,6 +6,7 @@ import {
   slotOptions,
   slotTimes,
   tableStates,
+  upcomingSlots,
   withinService,
   type BookingLite,
   type SlotOption,
@@ -77,10 +78,7 @@ export async function daySlots(
   date: string,
   partySize: number,
 ): Promise<SlotOption[]> {
-  const now = new Date();
-  const slots = slotTimes(date, restaurant.openTime, restaurant.closeTime, restaurant.slotMinutes, restaurant.diningMinutes).filter(
-    (s) => s > now,
-  );
+  const slots = upcomingSlots(restaurant, date, new Date());
   if (slots.length === 0) return [];
   const bookings = await bookingsBetween(
     prisma,
@@ -104,10 +102,7 @@ export async function dayAvailability(
   date: string,
   partySize: number,
 ): Promise<SlotWithTables[]> {
-  const now = new Date();
-  const slots = slotTimes(date, restaurant.openTime, restaurant.closeTime, restaurant.slotMinutes, restaurant.diningMinutes).filter(
-    (s) => s > now,
-  );
+  const slots = upcomingSlots(restaurant, date, new Date());
   if (slots.length === 0) return [];
   const bookings = await bookingsBetween(
     prisma,

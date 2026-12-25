@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ButtonLink";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { COURSE_LABELS, SPICE_LABELS, fmtDateTime, fmtHM, fmtTime, fullAddress, inr, priceLevel, sp, timeAgo } from "@/lib/format";
@@ -10,7 +11,7 @@ import { ALLERGEN_LABELS, assessDish } from "@/lib/logic/allergens";
 import { COURSE_ORDER, planForTime } from "@/lib/logic/timePlanner";
 import { evaluateBaseline, forecastDay } from "@/lib/logic/crowd";
 import { ruleBasedWait } from "@/lib/logic/queue";
-import { maxCapacity, nextFreeAt } from "@/lib/logic/availability";
+import { currentLastSeating, maxCapacity, nextFreeAt } from "@/lib/logic/availability";
 import { addMinutes, combineDateTime, dayFromLink, parseHM, toDateInput, toTimeInput } from "@/lib/logic/time";
 import { bookingsBetween, dayAvailability } from "@/lib/services/reservations";
 import { hasPrefs, prefsOf, toDish } from "@/lib/services/menu";
@@ -35,9 +36,12 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+/** Shared by the page and its metadata, so one visit loads the restaurant once. */
+const getRestaurant = cache((id: string) => prisma.restaurant.findUnique({ where: { id }, include: { tables: true } }));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const r = await prisma.restaurant.findUnique({ where: { id }, select: { name: true, cuisines: true, area: true, status: true } });
+  const r = await getRestaurant(id);
   if (!r || r.status !== "APPROVED") return { title: "Restaurant" };
   return { title: r.name, description: `${r.cuisines} in ${r.area}. Book a table on SmartDine.` };
 }
@@ -45,20 +49,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function RestaurantPage({ params, searchParams }: Props) {
   const { id } = await params;
   const query = await searchParams;
-  const user = await getCurrentUser();
-  const r = await prisma.restaurant.findUnique({
-    where: { id },
-    include: {
-      tables: true,
-      categories: { orderBy: { sortOrder: "asc" } },
-      menuItems: { include: { ingredients: true }, orderBy: [{ price: "asc" }] },
-      photos: { orderBy: { createdAt: "asc" }, take: 6 },
-      reviews: { include: { customer: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 12 },
-      deals: { where: { active: true, safetyConfirmed: true, expiresAt: { gt: new Date() } } },
-    },
-  });
-  const canSeeUnlisted = user && (user.role === "ADMIN" || r?.ownerId === user.id);
-  if (!r || (r.status !== "APPROVED" && !canSeeUnlisted)) notFound();
+  const [user, base] = await Promise.all([getCurrentUser(), getRestaurant(id)]);
+  const canSeeUnlisted = user && (user.role === "ADMIN" || base?.ownerId === user.id);
+  if (!base || (base.status !== "APPROVED" && !canSeeUnlisted)) notFound();
 
   const now = new Date();
   const today = toDateInput(now);
@@ -68,32 +61,42 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
   const wantedTime = sp(query, "time") ?? "";
   const prefs = prefsOf(user);
   const isCustomer = user?.role === "CUSTOMER";
-  const bookable = r.status === "APPROVED" && r.acceptingBookings;
-  const largest = maxCapacity(r.tables);
+  const bookable = base.status === "APPROVED" && base.acceptingBookings;
+  const largest = maxCapacity(base.tables);
+  const floorTables = base.tables.map((t) => ({ id: t.id, label: t.label, capacity: t.capacity, zone: t.zone, posX: t.posX, posY: t.posY, active: t.active, shape: t.shape, features: t.features }));
 
-  const [slots, queueCount, observations, completedVisit, myReview, favorite, dishRecs, todaysBookings, bookedCovers] = await Promise.all([
-    bookable && party <= largest ? dayAvailability(r, date, party) : Promise.resolve([]),
-    prisma.waitlistEntry.count({ where: { restaurantId: r.id, ...openQueueWhere(now) } }),
-    prisma.crowdObservation.findMany({ where: { restaurantId: r.id } }),
-    user ? prisma.reservation.findFirst({ where: { customerId: user.id, restaurantId: r.id, status: "COMPLETED" } }) : null,
-    user ? prisma.review.findUnique({ where: { restaurantId_customerId: { restaurantId: r.id, customerId: user.id } } }) : null,
-    isCustomer ? prisma.favorite.findUnique({ where: { userId_restaurantId: { userId: user!.id, restaurantId: r.id } } }) : null,
-    recommendDishesFor(r.id, user?.role === "CUSTOMER" ? user : null, 3),
-    bookingsBetween(prisma, r.id, addMinutes(now, -r.diningMinutes), addMinutes(now, 6 * 60)),
+  // Everything below runs side by side. As one query with nested includes, Prisma loads each relation
+  // in turn, and every turn is a round trip to the database.
+  const menu = prisma.menuItem.findMany({ where: { restaurantId: id }, include: { ingredients: true }, orderBy: [{ price: "asc" }] }).then((m) => m);
+  const [menuItems, categories, photos, reviews, deals, interior, slots, queueCount, observations, completedVisit, myReview, favorite, dishRecs, todaysBookings, bookedCovers] = await Promise.all([
+    menu,
+    prisma.menuCategory.findMany({ where: { restaurantId: id }, orderBy: { sortOrder: "asc" } }),
+    prisma.restaurantPhoto.findMany({ where: { restaurantId: id }, orderBy: { createdAt: "asc" }, take: 6 }),
+    prisma.review.findMany({ where: { restaurantId: id }, include: { customer: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 12 }),
+    prisma.surplusDeal.findMany({ where: { restaurantId: id, active: true, safetyConfirmed: true, expiresAt: { gt: now } } }),
+    // Diners only ever see the restaurant's published interior (never a partner's draft).
+    loadInterior(id, floorTables, "published", base),
+    bookable && party <= largest ? dayAvailability(base, date, party) : Promise.resolve([]),
+    prisma.waitlistEntry.count({ where: { restaurantId: id, ...openQueueWhere(now) } }),
+    prisma.crowdObservation.findMany({ where: { restaurantId: id }, select: { date: true, weekday: true, hour: true, guests: true, synthetic: true } }),
+    user ? prisma.reservation.findFirst({ where: { customerId: user.id, restaurantId: id, status: "COMPLETED" } }) : null,
+    user ? prisma.review.findUnique({ where: { restaurantId_customerId: { restaurantId: id, customerId: user.id } } }) : null,
+    isCustomer ? prisma.favorite.findUnique({ where: { userId_restaurantId: { userId: user!.id, restaurantId: id } } }) : null,
+    recommendDishesFor(id, user?.role === "CUSTOMER" ? user : null, 3, menu),
+    bookingsBetween(prisma, id, addMinutes(now, -base.diningMinutes), addMinutes(now, 6 * 60)),
     prisma.reservation.findMany({
-      where: { restaurantId: r.id, status: { in: ACTIVE_STATUSES }, startAt: { gte: new Date(`${date}T00:00:00`), lt: new Date(`${date}T23:59:59`) } },
+      where: { restaurantId: id, status: { in: ACTIVE_STATUSES }, startAt: { gte: new Date(`${date}T00:00:00`), lt: new Date(`${date}T23:59:59`) } },
       select: { startAt: true, partySize: true },
     }),
   ]);
+
+  const r = { ...base, menuItems, categories, photos, reviews, deals };
 
   const freeSlots = slots.filter((s) => s.table);
   const wanted = wantedTime ? combineDateTime(date, wantedTime) : null;
   const needAlternatives = r.status === "APPROVED" && (!bookable || party > largest || freeSlots.length === 0);
   const alternatives = needAlternatives ? await findAlternatives(r, wanted ?? combineDateTime(date, toTimeInput(addMinutes(now, 30)))!, party) : [];
 
-  const floorTables = r.tables.map((t) => ({ id: t.id, label: t.label, capacity: t.capacity, zone: t.zone, posX: t.posX, posY: t.posY, active: t.active, shape: t.shape, features: t.features }));
-  // Diners only ever see the restaurant's published interior (never a partner's draft).
-  const interior = await loadInterior(r.id, floorTables, "published");
   const widgetSlots: WidgetSlot[] = slots.map((s) => ({
     date: toDateInput(s.startAt),
     time: toTimeInput(s.startAt),
@@ -104,13 +107,9 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
   }));
 
   // Walk-in estimate from real bookings: when does a table for this party next free up?
-  const openToday = combineDateTime(today, r.openTime)!;
-  let closeOffset = parseHM(r.closeTime) - parseHM(r.openTime);
-  if (closeOffset <= 0) closeOffset += 1440;
-  const closeToday = addMinutes(openToday, closeOffset);
-  const lastSeat = addMinutes(closeToday, -r.diningMinutes);
-  const openNow = now >= openToday && now <= lastSeat;
-  const walkIn = openNow && party <= largest ? nextFreeAt(r.tables, todaysBookings, party, now, r.diningMinutes, lastSeat) : null;
+  const lastSeat = currentLastSeating(r, now);
+  const openNow = lastSeat !== null;
+  const walkIn = lastSeat && party <= largest ? nextFreeAt(r.tables, todaysBookings, party, now, r.diningMinutes, lastSeat) : null;
   const walkInWait = walkIn ? Math.max(0, minutesBetween(now, walkIn.at)) : null;
   const staffFresh = r.walkInWaitMin != null && r.walkInWaitAt && minutesBetween(r.walkInWaitAt, now) <= STAFF_ESTIMATE_FRESH_MIN;
   const compatibleTables = r.tables.filter((t) => t.active && t.capacity >= party).length;

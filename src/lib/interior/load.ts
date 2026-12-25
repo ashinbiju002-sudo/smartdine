@@ -15,12 +15,13 @@ export interface LoadedInterior {
 /**
  * Loads a restaurant's interior. Partners (`which: "draft"`) get their draft, falling back to the
  * published copy; diners (`which: "published"`) only ever get the published copy. Both fall back to
- * a starter room generated from this restaurant's own tables, themed on its name and cuisines.
+ * a starter room generated from this restaurant's own tables, themed on its name and cuisines (`known`
+ * passes those in when the caller already has them).
  */
-export async function loadInterior(restaurantId: string, tables: FloorTable[], which: "draft" | "published"): Promise<LoadedInterior> {
+export async function loadInterior(restaurantId: string, tables: FloorTable[], which: "draft" | "published", known?: { name: string; cuisines: string }): Promise<LoadedInterior> {
   const [row, profile] = await Promise.all([
     prisma.restaurantInterior.findUnique({ where: { restaurantId } }),
-    prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { name: true, cuisines: true } }),
+    known ?? prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { name: true, cuisines: true } }),
   ]);
   const published = parseInterior(row?.published);
   const draft = which === "draft" ? parseInterior(row?.draft) : null;

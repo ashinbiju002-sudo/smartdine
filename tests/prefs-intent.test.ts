@@ -57,6 +57,28 @@ describe("parseFreeText", () => {
   ])("does not turn wanted food into an allergy: %s", (text, tags) => {
     expect(parseFreeText(text).allergies).toEqual(tags);
   });
+  it.each<[string, string[], string[]]>([
+    ["allergic to mustard", ["mustard"], []],
+    ["Veg dinner for 2, allergic to mustard and peanuts", ["mustard"], ["peanut"]],
+    ["allergic to bell peppers and peanuts", ["bell peppers"], ["peanut"]],
+    ["allergic to kiwi, sesame seeds & mustard for 4 people", ["kiwi", "mustard"], ["sesame"]],
+    ["I have a severe mustard allergy", ["mustard"], []],
+    ["dinner for 2, peanut and mustard allergy", ["mustard"], ["peanut"]],
+    ["kiwi and egg allergy", ["kiwi"], ["egg"]],
+    ["allergies: celery", ["celery"], []],
+    ["allergic to mustard and want spicy food", ["mustard"], []],
+    ["allergic to mustard, chicken biryani for 2", ["mustard"], []],
+    ["no allergies, cheese pizza", [], []],
+    ["I am allergic to milk", [], ["dairy"]],
+    ["nut allergy and fish curry", [], ["peanut", "tree_nut"]],
+    ["my wife has a food allergy", [], []],
+    ["not allergic to anything", [], []],
+    ["no onion, mustard fish curry", [], []],
+  ])("reports allergies outside the app's list: %s", (text, other, known) => {
+    const p = parseFreeText(text);
+    expect(p.otherAllergies).toEqual(other);
+    expect(p.allergies).toEqual(known);
+  });
   it("does not search for seafood when the diner must avoid it", () => {
     expect(parseFreeText("allergic to seafood").cuisines).toEqual([]);
     expect(parseFreeText("seafood, no peanuts").cuisines).toEqual(["seafood"]);

@@ -59,7 +59,7 @@ const SLIDES: Slide[] = [
   },
 ];
 
-const INTERVAL = 1500;
+const INTERVAL = 4000;
 
 export function HomeBanner() {
   const [index, setIndex] = useState(0);
