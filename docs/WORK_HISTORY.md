@@ -818,3 +818,24 @@ Fix the open items from sessions 11 to 13, except the Razorpay webhook.
 ### Open items
 - The Razorpay webhook from session 11 is still needed before live keys.
 - "Other allergies" is not saved in the diner's profile, so it must be entered for each Autopilot search.
+
+
+## Session 15 - 2026-12-25: "Running late" card on phones
+
+### Request
+Fix the overflow and the grey overlay in the "Running late" section of the reservation page, check the rest of the page, and deploy.
+
+### Issues found and fixed
+All were reproduced first, on a throwaway database.
+- **Grey overlay**: the timeline bar used the class `slot`, so it also got the booking page's global `.slot` button style and grew from 4px to 44px. Its classes are now prefixed (`late-strip-fill`, `late-strip-tick`).
+- **Delay buttons outside the card** (320 to 430px, and 1024px): now 2 x 2, and one row only when the card has room. The gap is 12px and the height 44px.
+- **Timeline data**: it always covered one hour. It now runs from the booked time to the real end of the table hold, filled up to the expected arrival.
+- **Pre-order table** ran out of its card at 320px. Long dish names now wrap.
+- **Assistant button** floated over the controls. On this page an "Ask SmartDine AI" button at the end replaces it.
+- **Bottom navigation**: the footer and focused fields keep clear of it. The "Replace it" link has a 44px touch area.
+
+### Tests and verification
+- 336 of 336 tests pass, types are clean, the production build passes, and lint has 0 errors (the same older warning in `Floor3D.tsx`). No new automated tests.
+- Measured in headless Chrome at 320, 375, 390, 430, 768, 1024 and 1280px, on four booking states and the reservations list. Tapping "+30 min" at 375px updated the arrival and the hold.
+- Not tested on a real iPhone, a real Android phone or in WhatsApp's browser.
+- Only styles and markup changed. No migration and no new environment variable.

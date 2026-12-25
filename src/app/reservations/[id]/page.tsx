@@ -75,7 +75,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
   const suggestions = canPreorder ? (await recommendDishesFor(r.id, user, 3)).filter((d) => preorderable.some((m) => m.id === d.dish.id)) : [];
 
   return (
-    <div className="stack">
+    <div className="stack res-page">
       <Flash ok={sp(query, "ok")} error={sp(query, "error")} />
       <nav aria-label="Breadcrumb" className="row-tight" style={{ fontSize: "0.85rem" }}>
         <Link href="/dashboard/reservations" className="muted">
@@ -398,6 +398,7 @@ export default async function ReservationPage({ params, searchParams }: Props) {
             <RunningLateCard
               reservationId={res.id}
               startAt={res.startAt}
+              endAt={res.endAt}
               lateByMin={res.lateByMin}
               reportedAt={res.lateReportedAt}
               hasPreorder={Boolean(activeOrder)}
@@ -446,6 +447,12 @@ export default async function ReservationPage({ params, searchParams }: Props) {
             </section>
           ) : null}
         </aside>
+      </div>
+      {/* Takes the place of the floating assistant button, which would sit over the booking controls. */}
+      <div className="res-assist no-print">
+        <ButtonLink href="/assistant" className="btn btn-ghost">
+          Ask SmartDine AI
+        </ButtonLink>
       </div>
     </div>
   );

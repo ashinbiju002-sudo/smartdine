@@ -300,7 +300,10 @@ main.site-main { flex: 1; padding-top: 40px; padding-bottom: 96px; outline: none
 .site-footer a:hover { color: #fff; }
 .site-footer .brand { color: var(--ink); }
 .site-footer .legal { border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 20px 0 28px; font-size: 0.82rem; color: var(--faint); }
-@media (max-width: 799px) { .site-footer { padding-bottom: 72px; } }
+@media (max-width: 799px) {
+  .site-footer { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  html { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom)); } /* a focused field never lands behind the bottom nav */
+}
 
 /* ---------- Surfaces ---------- */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow); }
@@ -1570,11 +1573,29 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 }
 
 /* Running late: a thin strip of the booked slot with a brass tick at the reported arrival. */
-.late-strip { position: relative; height: 4px; border-radius: 2px; background: var(--line); margin: 8px 0 4px; }
-.late-strip .slot { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: rgba(46, 29, 24, 0.18); }
-.late-strip .tick { position: absolute; top: -4px; width: 2px; height: 12px; border-radius: 1px; background: var(--brass); transform: translateX(-1px); }
-.late-strip-legend { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.late-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+/* Class names here are prefixed on purpose: the booking widget's global .slot once turned this 4px bar into a 44px grey block. */
+.late-card { container-type: inline-size; }
+.late-timeline { margin: 16px 0 20px; }
+.late-strip { position: relative; height: 4px; border-radius: 2px; background: var(--line-strong); margin-bottom: 10px; }
+.late-strip-fill { position: absolute; inset: 0 auto 0 0; max-width: 100%; border-radius: 2px; background: var(--brass); }
+.late-strip-tick { position: absolute; top: -4px; width: 4px; height: 12px; border-radius: 2px; background: var(--ember); transform: translateX(-2px); }
+.late-strip-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.late-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+/* 2 x 2 by default; one row only when the card itself (not the screen) has room for four. */
+.late-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@container (min-width: 360px) { .late-options { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.late-form .btn { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding-inline: 8px; }
+/* The spinner covers the label, so a pressed button keeps its size. */
+.late-form .btn[aria-busy="true"] { position: relative; -webkit-text-fill-color: transparent; }
+.late-form .btn[aria-busy="true"]::before { position: absolute; inset: 0; margin: auto; }
+.late-card .hint { margin: 12px 0 0; }
+
+/* Reservation details */
+.res-page table.data td:first-child { white-space: normal; overflow-wrap: anywhere; }
+.res-page .pass-renew { align-items: center; }
+.res-page .pass-renew .link-btn { min-height: 44px; }
+.res-assist { display: flex; justify-content: center; }
+body:has(.res-page) .ai-fab { display: none; }
 .late-options .btn[aria-pressed="true"] { border-color: var(--ember); color: var(--ember-ink); background: var(--ember-soft); }
 .late-note { display: block; font-size: 0.8rem; color: var(--amber); font-variant-numeric: tabular-nums; }
 
