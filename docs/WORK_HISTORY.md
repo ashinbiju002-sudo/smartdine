@@ -812,7 +812,8 @@ Fix the open items from sessions 11 to 13, except the Razorpay webhook.
 - Not checked: the hero timing in a browser, Autopilot with Gemini on, and a booking made by clicking a late-night slot.
 
 ### Deployment
-- Not deployed. No migration and no new environment variable.
+- `ff75800` is live on Vercel from `main`. The home, restaurants, restaurant, deals, login and Autopilot pages load. The restaurant page took about 0.5 to 0.7 seconds in four of five loads, and 1.8 in the fifth.
+- No migration and no new environment variable.
 
 ### Open items
 - The Razorpay webhook from session 11 is still needed before live keys.
