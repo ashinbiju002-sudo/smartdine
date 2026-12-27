@@ -88,7 +88,9 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
   const padding = useCallback((): PaddingOptions => {
     const h = root.current?.clientHeight ?? 600;
     if (window.matchMedia("(min-width: 900px)").matches) return { top: 72, right: 88, bottom: 56, left: 460 };
-    return { top: 136, right: 64, bottom: Math.round(h * 0.5) + 16, left: 32 };
+    // The half-open sheet is 50% plus half the bottom navigation (map.css); the rest clears the attribution line.
+    const nav = document.querySelector<HTMLElement>(".bottom-nav")?.offsetHeight ?? 0;
+    return { top: 136, right: 64, bottom: Math.round((h + nav) / 2) + 32, left: 32 };
   }, []);
 
   /** The same room as a camera offset. (Padding given to easeTo stays on the map and would be added again by fitBounds.) */

@@ -858,11 +858,12 @@ Add a 3D map with restaurant discovery, directions and partner-managed locations
 ### Tests and verification
 - 16 new tests, 352 of 352 pass. Types are clean, the production build passes, lint has 0 errors (the same older warning in `Floor3D.tsx`).
 - Checked in headless Chrome at 390 and 1280px on a production build with a throwaway database: pins, filters, 2D/3D, allowed and denied location, a start point picked on the map, a booking made from a map slot, saving a partner pin, and the map service being down.
-- Routes were tested with a stand-in provider only. Not tested: a real openrouteservice key, a real phone.
+- Real driving and walking routes were checked on the live site once the key was added. Not tested: a real phone.
 
 ### Deployment
-- The migration was run on the live database, then the change was pushed to `main`, which Vercel deploys. `ORS_API_KEY` is not set yet, so "Get directions" opens Google Maps. It switches to routes on the map once the key is added and the site redeployed.
+- The migration was run on the live database, then the change was pushed to `main`, which Vercel deploys. `ORS_API_KEY` is set in Vercel, so routes are drawn on the map. Without a key, "Get directions" opens Google Maps.
+- Afterwards, long routes on phones were made to fit above the bottom sheet.
 
 ### Open items
-- Add `ORS_API_KEY` in `.env` and Vercel, and have each restaurant set its pin.
+- Each restaurant has to set its exact pin. `ORS_API_KEY` is not in the local `.env`.
 - The partner location picker still uses Leaflet.
