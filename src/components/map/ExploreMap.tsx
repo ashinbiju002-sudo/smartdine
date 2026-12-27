@@ -48,7 +48,7 @@ const LOCATION_ERRORS: Record<number, string> = {
   3: "Finding your location took too long. Try again, or set a starting point on the map.",
 };
 
-export function ExploreMap({ restaurants, date, today, party, initialId }: { restaurants: MapRestaurant[]; date: string; today: string; party: number; initialId: string | null }) {
+export function ExploreMap({ restaurants, date, today, party, initialId, inAppRoutes }: { restaurants: MapRestaurant[]; date: string; today: string; party: number; initialId: string | null; /** false: no route key on the server, so directions open Google Maps */ inAppRoutes: boolean }) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
   const [filters, setFilters] = useState<MapFilters>(NO_FILTERS);
@@ -511,9 +511,15 @@ export function ExploreMap({ restaurants, date, today, party, initialId }: { res
                   <ButtonLink className="btn btn-ghost" href={`/restaurants/${selected.id}?party=${party}`}>
                     View restaurant
                   </ButtonLink>
-                  <button type="button" className="btn btn-ghost" disabled={locating || route.status === "loading"} aria-busy={locating || route.status === "loading"} onClick={() => void directions(selected)}>
-                    {locating ? "Finding you…" : "Get directions"}
-                  </button>
+                  {inAppRoutes ? (
+                    <button type="button" className="btn btn-ghost" disabled={locating || route.status === "loading"} aria-busy={locating || route.status === "loading"} onClick={() => void directions(selected)}>
+                      {locating ? "Finding you…" : "Get directions"}
+                    </button>
+                  ) : (
+                    <a className="btn btn-ghost" href={externalDirectionsUrl(selected, origin)} target="_blank" rel="noreferrer">
+                      Get directions<span className="sr-only"> in Google Maps (opens a new tab)</span>
+                    </a>
+                  )}
                 </div>
 
                 {locationHelp}
@@ -555,11 +561,15 @@ export function ExploreMap({ restaurants, date, today, party, initialId }: { res
                     </div>
                   </div>
                 ) : null}
-                <p className="map-external">
-                  <a href={externalDirectionsUrl(selected, origin)} target="_blank" rel="noreferrer">
-                    Open in Google Maps <Icon name="external" width={14} height={14} />
-                  </a>
-                </p>
+                {inAppRoutes ? (
+                  <p className="map-external">
+                    <a href={externalDirectionsUrl(selected, origin)} target="_blank" rel="noreferrer">
+                      Open in Google Maps <Icon name="external" width={14} height={14} />
+                    </a>
+                  </p>
+                ) : (
+                  <p className="hint">Directions open in Google Maps.</p>
+                )}
 
                 <h3>Free tables {dayLabel}</h3>
                 {!selected.accepting ? (

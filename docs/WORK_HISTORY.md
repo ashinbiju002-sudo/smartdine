@@ -861,7 +861,7 @@ Add a 3D map with restaurant discovery, directions and partner-managed locations
 - Routes were tested with a stand-in provider only. Not tested: a real openrouteservice key, a real phone.
 
 ### Deployment
-- The migration was run on the live database, then the change was pushed to `main`, which Vercel deploys. `ORS_API_KEY` is not set yet, so the map offers Google Maps for directions.
+- The migration was run on the live database, then the change was pushed to `main`, which Vercel deploys. `ORS_API_KEY` is not set yet, so "Get directions" opens Google Maps. It switches to routes on the map once the key is added and the site redeployed.
 
 ### Open items
 - Add `ORS_API_KEY` in `.env` and Vercel, and have each restaurant set its pin.

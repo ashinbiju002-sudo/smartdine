@@ -4,6 +4,7 @@ import { isOpenAt, mapPoint } from "@/lib/logic/geo";
 import { bayesianRating } from "@/lib/logic/recommend";
 import { dayFromLink, toDateInput, toTimeInput } from "@/lib/logic/time";
 import { isVerified } from "@/lib/logic/verification";
+import { directionsConfigured } from "@/lib/services/directions";
 import { daySlots } from "@/lib/services/reservations";
 import { ExploreMap, type MapRestaurant } from "@/components/map/ExploreMap";
 
@@ -47,5 +48,5 @@ export default async function MapPage({ searchParams }: Props) {
   );
   restaurants.sort((a, b) => bayesianRating(b.rating, b.ratingCount) - bayesianRating(a.rating, a.ratingCount));
 
-  return <ExploreMap restaurants={restaurants} date={date} today={today} party={party} initialId={sp(params, "r") ?? null} />;
+  return <ExploreMap restaurants={restaurants} date={date} today={today} party={party} initialId={sp(params, "r") ?? null} inAppRoutes={directionsConfigured()} />;
 }
