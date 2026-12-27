@@ -848,7 +848,7 @@ Add a 3D map with restaurant discovery, directions and partner-managed locations
 
 ### What changed
 - **Explore map** (`/map`, `components/map/`): MapLibre with OpenFreeMap's Liberty style, a 2D/3D switch, search, filters and a restaurant card with live free tables. Desktop has a side panel, phones a bottom sheet. Linked from the header, bottom navigation, footer and restaurant page.
-- **Pins** (`logic/geo.ts`): no listed restaurant has coordinates yet. Those show a dashed pin at the centre of their area, marked as approximate. Area centres come from OpenStreetMap.
+- **Pins** (`logic/geo.ts`): no listed restaurant has coordinates yet. Those show an outlined pin (dashed until session 17) at the centre of their area, marked as approximate. Area centres come from OpenStreetMap.
 - **Directions** (`api/directions`, `services/directions.ts`): openrouteservice through our server, with limits per visitor and for the whole app. The start point is not stored. Without `ORS_API_KEY` the map offers Google Maps.
 - **Partner settings**: a "Map location" card. `services/location.ts` only updates the owner's restaurant.
 - **Database**: migration `20261227090000_restaurant_location` adds nullable `latitude` and `longitude`, with a range check.
@@ -868,7 +868,6 @@ Add a 3D map with restaurant discovery, directions and partner-managed locations
 - Each restaurant has to set its exact pin. `ORS_API_KEY` is not in the local `.env`.
 - The partner location picker still uses Leaflet.
 
-
 ## Session 17 - 2026-12-27: Explore map polish
 
 ### Request
@@ -885,6 +884,12 @@ Run `/unslop`. It was applied to the Explore map, in polish mode: same theme, fo
 - 352 of 352 tests pass, types are clean, the production build passes, and lint has 0 errors (the same older warning in `Floor3D.tsx`). No new automated tests.
 - Checked in headless Chrome at 390 and 1280px, including keyboard focus inside the sheet. Not tested on a real phone.
 
+### Deployment
+- Live since 2026-12-27 (commit `4cc671a`), with no database change. On the live site all 6 pins showed and driving directions worked at phone and desktop size.
+
+### Open items
+- The map provider's own shop and transport icons keep their blue and purple. Recolouring them needs a custom icon set.
+
 ## Session 18 - 2026-12-27: Start button for trips on the map
 
 ### Request
@@ -900,3 +905,12 @@ A Start button to begin moving to the restaurant.
 ### Tests and verification
 - 4 new tests, 356 of 356 pass. Types are clean, the production build passes, and lint has 0 errors.
 - Simulated trips in headless Chrome at 390 and 1280px: progress, new route, failed new route, arrival, ending, blocked location. Not tested on a real phone or a real journey.
+
+### Deployment
+- Live since 2026-12-27 (commit `8f8c26f`), with no database change.
+- A simulated phone trip on the live site, central Ernakulam to Coastal Catch, went from 23 min and 15 km, to 11 min and 6.8 km about halfway, to the arrival message, without page errors.
+
+### Open items
+- Try a trip on a real phone. Browsers stop sending positions when the screen locks or another app is opened.
+- Trips end at the centre of the area until each restaurant sets its exact pin.
+- The time left comes from the planned route, without live traffic.
