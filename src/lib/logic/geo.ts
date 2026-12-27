@@ -113,8 +113,60 @@ export function filterForMap<T extends Filterable>(list: T[], f: MapFilters, ori
 }
 
 /** Opens directions in Google Maps. Without an exact pin the written address is used, not the area centre. */
-export function externalDirectionsUrl(r: { name: string; fullAddress: string; point: MapPoint | null }, origin: LatLng | null): string {
+export function externalDirectionsUrl(r: { name: string; fullAddress: string; point: MapPoint | null }, origin: LatLng | null, mode?: "drive" | "walk"): string {
   const p = new URLSearchParams({ api: "1", destination: r.point?.exact ? `${r.point.lat},${r.point.lng}` : r.fullAddress });
   if (origin) p.set("origin", `${origin.lat.toFixed(5)},${origin.lng.toFixed(5)}`);
+  if (mode) p.set("travelmode", mode === "walk" ? "walking" : "driving");
   return `https://www.google.com/maps/dir/?${p}`;
 }
+
+export interface RouteProgress {
+  /** Metres from the position to the nearest point of the route. */
+  offM: number;
+  /** Metres of the line already behind, and still ahead. */
+  alongM: number;
+  leftM: number;
+  /** The nearest point on the route, and the direction the route runs there (0 = north). */
+  at: [number, number];
+  bearing: number;
+  /** The line from that point to the end. */
+  rest: [number, number][];
+}
+
+/**
+ * Where a position is on a route ([lng, lat] points). Where a route passes the same place twice, the part just
+ * ahead of the last known progress wins, so the distance left does not jump.
+ */
+export function routeProgress(line: [number, number][], pos: LatLng, lastAlongM = 0): RouteProgress | null {
+  if (line.length < 2) return null;
+  // Flat metres around the position: exact enough at the distances that matter here.
+  const ky = 111_195;
+  const kx = ky * Math.cos((pos.lat * Math.PI) / 180);
+  type Hit = { offM: number; alongM: number; i: number; at: [number, number]; bearing: number };
+  let best: Hit | null = null;
+  let near: Hit | null = null;
+  let total = 0;
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, ay] = [(line[i][0] - pos.lng) * kx, (line[i][1] - pos.lat) * ky];
+    const [dx, dy] = [(line[i + 1][0] - line[i][0]) * kx, (line[i + 1][1] - line[i][1]) * ky];
+    const len = Math.hypot(dx, dy);
+    if (len === 0) continue;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (len * len)));
+    const hit: Hit = {
+      offM: Math.hypot(ax + t * dx, ay + t * dy),
+      alongM: total + t * len,
+      i,
+      at: [line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t],
+      bearing: ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360,
+    };
+    if (!best || hit.offM < best.offM) best = hit;
+    if (hit.alongM >= lastAlongM - 100 && hit.alongM <= lastAlongM + 1000 && (!near || hit.offM < near.offM)) near = hit;
+    total += len;
+  }
+  if (!best) return null;
+  const { i, ...hit } = near && near.offM <= best.offM + 25 ? near : best;
+  return { ...hit, leftM: Math.max(0, total - hit.alongM), rest: [hit.at, ...line.slice(i + 1)] };
+}
+
+/** How far from the line still counts as on the route. A poor GPS fix gets more room. */
+export const offRouteLimitM = (accuracyM: number) => Math.max(50, accuracyM * 1.5);

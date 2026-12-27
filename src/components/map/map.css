@@ -67,6 +67,12 @@ select.map-chip { padding-right: 32px; }
 .map-route-sum { margin: 12px 0 0 !important; font-size: 1rem; color: var(--muted); }
 .map-route-sum strong { font-family: var(--font-display); font-size: var(--fs-name); font-weight: 600; color: var(--heading); margin-right: 8px; font-variant-numeric: tabular-nums; }
 .map-route > p { margin-top: 8px; }
+.map-start { width: 100%; margin: 16px 0 4px; }
+/* A started trip: only the trip panel, the route and the restaurant's own pin. */
+.map-page.is-trip .map-search { display: none; }
+.map-trip { font-size: 0.875rem; color: var(--muted); }
+.map-trip h2 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-trip > p { margin: 4px 0 0; }
 .map-page .hint { font-size: 0.75rem; line-height: 1.5; }
 .map-modes { display: inline-flex; padding: 4px; border-radius: 12px; background: var(--bg-deep); }
 .map-modes button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--muted); cursor: pointer; }
@@ -122,9 +128,11 @@ select.map-chip { padding-right: 32px; }
   .map-page { --full: calc(var(--page) - 72px); --sheet: calc(112px + var(--nav-h)); }
   .map-page.sheet-half { --sheet: calc((var(--page) + var(--nav-h)) / 2); }
   .map-page.sheet-full { --sheet: var(--full); }
+  .map-page.is-trip { --sheet: calc(220px + var(--nav-h)); } /* the same 220 as padding() in ExploreMap */
+  .is-trip .map-handle { display: none; } .is-trip .map-scroll { padding-top: 20px; } .is-trip .map-controls { top: 16px; }
   .map-page > .map-side > .map-panel, .map-page .map-scroll { --hidden: calc(var(--full) - var(--sheet)); }
   .map-scroll { flex: 1; min-height: 0; padding: 0 16px calc(16px + var(--nav-h) + var(--hidden)); scroll-padding-bottom: calc(16px + var(--nav-h) + var(--hidden)); }
-  .map-handle { display: block; flex: none; height: 28px; width: 100%; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
+  .map-page:not(.is-trip) .map-handle { display: block; flex: none; height: 28px; width: 100%; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
   .map-handle::before { content: ""; display: block; width: 40px; height: 4px; margin: 0 auto; border-radius: 999px; background: var(--line-strong); }
   .map-card-head { grid-template-columns: 84px minmax(0, 1fr); }
   .map-card-media { height: 84px; }

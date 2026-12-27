@@ -9,7 +9,7 @@ import { ButtonLink } from "@/components/ButtonLink";
 import { CLOCHE_DOME, Icon } from "@/components/Icon";
 import { Cover, RatingPill, VerifiedBadge } from "@/components/ui";
 import { BUILDINGS, STYLE_URL, prepareStyle } from "./mapStyle";
-import { KOCHI, NEARBY_KM, NO_FILTERS, distanceM, externalDirectionsUrl, filterForMap, fmtDistance, fmtDuration, type LatLng, type MapFilters, type MapPoint } from "@/lib/logic/geo";
+import { KOCHI, NEARBY_KM, NO_FILTERS, distanceM, externalDirectionsUrl, filterForMap, fmtDistance, fmtDuration, offRouteLimitM, routeProgress, type LatLng, type MapFilters, type MapPoint } from "@/lib/logic/geo";
 
 export interface MapRestaurant {
   id: string;
@@ -37,6 +37,18 @@ type Origin = LatLng & { kind: "gps" | "picked"; accuracy?: number };
 type RouteInfo = { id: string; mode: Mode; distanceM: number; durationS: number; line: [number, number][]; exact: boolean };
 type RouteState = { status: "idle" } | { status: "loading" } | { status: "error"; text: string } | { status: "ready"; route: RouteInfo };
 type Sheet = "peek" | "half" | "full";
+/** A started trip. "lost": no position right now. "off": away from the route, a new one is being found. */
+type Trip = { status: "waiting" | "moving" | "off" | "stuck" | "lost" | "arrived"; leftM: number; leftS: number };
+
+const TRIP_TEXT: Record<Trip["status"], string> = {
+  waiting: "Finding your position…",
+  moving: "Following your position. Keep this page open.",
+  off: "You left the route. Finding a new one…",
+  stuck: "You are off the route and no new one is available yet. Trying again shortly.",
+  lost: "No position right now. Waiting for your device…",
+  arrived: "",
+};
+const REROUTE_MS = 30_000;
 
 const PITCH_3D = 58;
 // The cloche from the SmartDine logo on a map pin.
@@ -65,6 +77,10 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
   const [is3D, setIs3D] = useState(false);
   const [bearing, setBearing] = useState(0);
   const [note3D, setNote3D] = useState<string | null>(null);
+  const [trip, setTrip] = useState<Trip | null>(null);
+  const [following, setFollowing] = useState(true);
+  const onTrip = trip !== null;
+  const tracking = onTrip && trip.status !== "arrived";
 
   const box = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -78,6 +94,9 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
   const alive = useRef(true);
   const pickedFor = useRef<string | null>(null);
   const pickingRef = useRef(false);
+  const onTripRef = useRef(false);
+  const followRef = useRef(true);
+  const routeRef = useRef<RouteInfo | null>(null);
 
   const cuisines = useMemo(() => [...new Set(restaurants.flatMap((r) => r.cuisines.split(",").map((c) => c.trim())).filter(Boolean))].sort(), [restaurants]);
   const shown = useMemo(() => filterForMap(restaurants, filters, origin), [restaurants, filters, origin]);
@@ -88,6 +107,8 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
   const padding = useCallback((): PaddingOptions => {
     const h = root.current?.clientHeight ?? 600;
     if (window.matchMedia("(min-width: 900px)").matches) return { top: 72, right: 88, bottom: 56, left: 460 };
+    // The trip panel has a fixed height on phones (--trip in map.css), and the search box is gone.
+    if (onTripRef.current) return { top: 40, right: 64, bottom: 220 + (document.querySelector<HTMLElement>(".bottom-nav")?.offsetHeight ?? 0) + 32, left: 32 };
     // The half-open sheet is 50% plus half the bottom navigation (map.css); the rest clears the attribution line.
     const nav = document.querySelector<HTMLElement>(".bottom-nav")?.offsetHeight ?? 0;
     return { top: 136, right: 64, bottom: Math.round((h + nav) / 2) + 32, left: 32 };
@@ -101,7 +122,13 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
 
   const clearRoute = useCallback(() => {
     request.current?.abort();
+    routeRef.current = null;
     setRoute({ status: "idle" });
+  }, []);
+
+  const follow = useCallback((on: boolean) => {
+    followRef.current = on;
+    setFollowing(on);
   }, []);
 
   const select = useCallback(
@@ -170,6 +197,12 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
           if (!m.isStyleLoaded() && !m.getSource("sd-route")) setMapState((s) => (s === "loading" ? "failed" : s));
         });
         m.on("rotate", () => setBearing(m.getBearing()));
+        // Moving the map by hand stops it from following the trip, until "Follow me".
+        const letGo = (e: { originalEvent?: unknown }) => {
+          if (e.originalEvent && onTripRef.current && followRef.current) follow(false);
+        };
+        m.on("dragstart", letGo);
+        m.on("rotatestart", letGo);
         m.on("click", (e) => {
           if (!pickingRef.current) return;
           setOrigin({ lat: e.lngLat.lat, lng: e.lngLat.lng, kind: "picked" });
@@ -211,7 +244,7 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
         el.append(label);
         el.addEventListener("click", (e) => {
           e.stopPropagation();
-          select(r.id);
+          if (!onTripRef.current) select(r.id);
         });
         const group = stacked.get(`${r.point.lat},${r.point.lng}`) ?? [r.id];
         const x = (group.indexOf(r.id) - (group.length - 1) / 2) * 44;
@@ -222,11 +255,11 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
       pin.el.classList.add("map-pin");
       pin.el.classList.toggle("is-area", !r.point.exact);
       pin.el.classList.toggle("is-selected", on);
-      pin.el.hidden = !visible.has(r.id) && !on;
+      pin.el.hidden = !on && (onTrip || !visible.has(r.id));
       pin.el.setAttribute("aria-label", `${r.name}, ${r.cuisines}${r.point.exact ? "" : `. Approximate: ${r.area}`}`);
       pin.el.setAttribute("aria-pressed", String(on));
     }
-  }, [restaurants, shown, selectedId, mapState, select]);
+  }, [restaurants, shown, selectedId, mapState, select, onTrip]);
 
   useEffect(() => {
     const p = selected?.point;
@@ -239,6 +272,11 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
   useEffect(() => {
     const m = map.current;
     if (!m || !lib.current || mapState !== "ready") return;
+    // During a trip the same marker moves along.
+    if (origin?.kind === "gps" && youMarker.current && !youMarker.current.getElement().classList.contains("is-picked")) {
+      youMarker.current.setLngLat([origin.lng, origin.lat]);
+      return;
+    }
     youMarker.current?.remove();
     youMarker.current = null;
     if (!origin) return;
@@ -255,16 +293,31 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
     if (canvas) canvas.style.cursor = picking ? "crosshair" : "";
   }, [picking]);
 
+  const drawRoute = useCallback((line: [number, number][]) => {
+    (map.current?.getSource("sd-route") as GeoJSONSource | undefined)?.setData({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line } });
+  }, []);
+
+  const fitRoute = useCallback(
+    (line: [number, number][], camera: { pitch?: number; bearing?: number } = {}) => {
+      if (!map.current || !lib.current || line.length < 2) return;
+      const b = new lib.current.LngLatBounds();
+      line.forEach((c) => b.extend(c));
+      map.current.fitBounds(b, { padding: padding(), maxZoom: 17, duration: 900, ...camera });
+    },
+    [padding],
+  );
+
+  // The whole route, before a trip and again after it. During a trip the camera follows the position instead.
+  const wasOnTrip = useRef(false);
   useEffect(() => {
-    const m = map.current;
-    if (!m || !lib.current || mapState !== "ready") return;
+    if (mapState !== "ready") return;
     const line = route.status === "ready" ? route.route.line : [];
-    (m.getSource("sd-route") as GeoJSONSource | undefined)?.setData({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line } });
-    if (line.length < 2) return;
-    const b = new lib.current.LngLatBounds();
-    line.forEach((c) => b.extend(c));
-    m.fitBounds(b, { padding: padding(), maxZoom: 17, duration: 900 });
-  }, [route, mapState, padding]);
+    drawRoute(line);
+    if (!onTrip) fitRoute(line, wasOnTrip.current ? { pitch: is3D ? PITCH_3D : 0, bearing: 0 } : {});
+    wasOnTrip.current = onTrip;
+    // is3D has its own effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, mapState, onTrip, drawRoute, fitRoute]);
 
   // The answer can be below the fold of the panel or sheet.
   useEffect(() => {
@@ -281,7 +334,7 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
     setNote3D(null);
     m.setPaintProperty(BUILDINGS, "fill-extrusion-opacity", is3D ? 0.85 : 0);
     if (m.getLayer("building")) m.setLayerZoomRange("building", 13, is3D ? 14 : 24);
-    const p = selected?.point;
+    const p = onTripRef.current ? null : selected?.point;
     if (is3D) m.easeTo({ ...(p ? { center: [p.lng, p.lat] as [number, number], offset: offset() } : {}), pitch: PITCH_3D, bearing: m.getBearing() || -18, zoom: Math.max(m.getZoom(), 15.4), duration: 1100 });
     else if (m.getPitch() > 0) m.easeTo({ pitch: 0, bearing: 0, duration: 900 });
     if (!is3D) return;
@@ -297,7 +350,7 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
 
   // ---------- location and directions ----------
 
-  /** Asks for the position once. Nothing is watched or polled. */
+  /** Asks for the position once. It is only watched during a trip that was started (below). */
   const locate = useCallback(
     () =>
       new Promise<Origin | null>((resolve) => {
@@ -327,11 +380,12 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
     [],
   );
 
-  const fetchRoute = useCallback(async (r: MapRestaurant, from: LatLng, by: Mode) => {
+  /** quiet: during a trip the old route stays until the new one is there. Answers whether there is a new route. */
+  const fetchRoute = useCallback(async (r: MapRestaurant, from: LatLng, by: Mode, quiet = false): Promise<boolean> => {
     request.current?.abort();
     const ctl = new AbortController();
     request.current = ctl;
-    setRoute({ status: "loading" });
+    if (!quiet) setRoute({ status: "loading" });
     try {
       const res = await fetch("/api/directions", {
         method: "POST",
@@ -340,11 +394,17 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
         signal: ctl.signal,
       });
       const body = await res.json();
-      if (ctl.signal.aborted) return;
-      if (!res.ok) setRoute({ status: "error", text: body.error ?? "No route could be calculated." });
-      else setRoute({ status: "ready", route: { ...body, id: r.id, mode: by } });
+      if (ctl.signal.aborted) return false;
+      if (!res.ok) {
+        if (!quiet) setRoute({ status: "error", text: body.error ?? "No route could be calculated." });
+        return false;
+      }
+      routeRef.current = { ...body, id: r.id, mode: by } as RouteInfo;
+      setRoute({ status: "ready", route: routeRef.current });
+      return true;
     } catch {
-      if (!ctl.signal.aborted) setRoute({ status: "error", text: "The route could not be loaded. Check your connection, or open Google Maps." });
+      if (!ctl.signal.aborted && !quiet) setRoute({ status: "error", text: "The route could not be loaded. Check your connection, or open Google Maps." });
+      return false;
     }
   }, []);
 
@@ -372,7 +432,156 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [origin]);
 
+  // ---------- trip ----------
+
+  function startTrip() {
+    const r = routeRef.current;
+    if (!r) return;
+    setLocationError(null);
+    if (!window.isSecureContext || !navigator.geolocation) return setLocationError("Following your position needs a secure (https) connection.");
+    setPicking(false);
+    onTripRef.current = true;
+    follow(true);
+    setTrip({ status: "waiting", leftM: r.distanceM, leftS: r.durationS });
+    showTop();
+  }
+
+  const endTrip = useCallback(() => {
+    onTripRef.current = false;
+    setTrip(null);
+    setSheet("half");
+    showTop();
+  }, []);
+
+  /** The trip panel and the card share one scroller. */
+  function showTop() {
+    requestAnimationFrame(() => {
+      root.current?.querySelector(".map-scroll")?.scrollTo({ top: 0, behavior: "instant" });
+      heading.current?.focus({ preventScroll: true });
+    });
+  }
+
+  // Watches the position only while a trip is running. Leaving the page or ending the trip stops it.
+  useEffect(() => {
+    const r = selected;
+    if (!tracking || !r) return;
+    let current = routeRef.current;
+    let along = 0;
+    let strayed = 0;
+    let first = true;
+    let asking = false;
+    let failed = false;
+    let askedAt = -Infinity;
+    let zoomed = false;
+    let over = false;
+
+    const onFix = (p: GeolocationPosition) => {
+      if (over || !routeRef.current) return;
+      const accuracy = p.coords.accuracy;
+      const here: Origin = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy, kind: "gps" };
+      setOrigin(here);
+      if (routeRef.current !== current) {
+        current = routeRef.current;
+        along = 0;
+      }
+      const at = routeProgress(current!.line, here, along);
+      if (!at) return;
+      const off = at.offM > offRouteLimitM(accuracy);
+      const share = at.leftM / Math.max(1, at.leftM + at.alongM);
+      const left = { leftM: current!.distanceM * share, leftS: current!.durationS * share };
+
+      const [lng, lat] = current!.line[current!.line.length - 1];
+      // Without an exact pin the route ends at the centre of an area, so close is close enough.
+      const reach = current!.exact ? 40 : 150;
+      if (accuracy <= 100 && (distanceM(here, { lat, lng }) <= reach || (!off && at.leftM <= reach))) {
+        drawRoute([]);
+        map.current?.easeTo({ center: [here.lng, here.lat], zoom: 16, offset: offset(), duration: 900 });
+        setTrip({ status: "arrived", leftM: 0, leftS: 0 });
+        return;
+      }
+
+      if (off) {
+        // One stray fix is common. The first fix counts at once: the route may start somewhere else.
+        strayed++;
+        if ((first || strayed >= 3) && !asking && Date.now() - askedAt > REROUTE_MS) {
+          asking = true;
+          failed = false;
+          askedAt = Date.now();
+          void fetchRoute(r, here, current!.mode, true).then((ok) => {
+            asking = false;
+            failed = !ok;
+            if (ok) strayed = 0;
+            if (!over) setTrip((t) => (t && t.status !== "arrived" ? { ...t, status: ok ? "moving" : "stuck", ...(ok && routeRef.current ? { leftM: routeRef.current.distanceM, leftS: routeRef.current.durationS } : {}) } : t));
+          });
+        }
+        if (asking) setTrip((t) => t && { ...t, status: "off" });
+        else if (failed) setTrip((t) => t && { ...t, status: "stuck" });
+        else setTrip((t) => t && { ...t, status: "moving" });
+      } else {
+        strayed = 0;
+        failed = false;
+        along = at.alongM;
+        drawRoute(at.rest);
+        setTrip({ status: "moving", ...left });
+      }
+      first = false;
+
+      if (followRef.current) {
+        // The zoom is set once, so a pinch by the person travelling is kept.
+        map.current?.easeTo({ center: [here.lng, here.lat], offset: offset(), duration: 900, ...(off ? {} : { bearing: at.bearing }), ...(zoomed ? {} : { zoom: 16.5, pitch: 45 }) });
+        zoomed = true;
+      } else zoomed = false;
+    };
+    const onError = (e: GeolocationPositionError) => {
+      if (over) return;
+      if (e.code !== 1) return setTrip((t) => t && { ...t, status: "lost" });
+      endTrip();
+      setLocationError("Location is blocked for SmartDine, so the trip cannot follow you. Allow it in your browser settings and press Start again.");
+      // After showTop, once the message is on the page.
+      setTimeout(() => root.current?.querySelector(".map-note")?.scrollIntoView({ block: "nearest" }), 60);
+    };
+    const watch = navigator.geolocation.watchPosition(onFix, onError, { enableHighAccuracy: true, timeout: 30_000, maximumAge: 2_000 });
+
+    // Browsers stop sending positions when the screen locks, so it is kept on where that is supported.
+    let lock: WakeLockSentinel | null = null;
+    const keepOn = () => {
+      if (document.visibilityState !== "visible" || !("wakeLock" in navigator)) return;
+      navigator.wakeLock.request("screen").then(
+        (l) => {
+          if (over) void l.release();
+          else lock = l;
+        },
+        () => {}, // refused, for example on low battery
+      );
+    };
+    keepOn();
+    document.addEventListener("visibilitychange", keepOn);
+    return () => {
+      over = true;
+      navigator.geolocation.clearWatch(watch);
+      document.removeEventListener("visibilitychange", keepOn);
+      void lock?.release();
+      request.current?.abort();
+    };
+    // The restaurant cannot change during a trip.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tracking]);
+
+  function toggleFollow() {
+    if (following) {
+      follow(false);
+      const left = origin && routeRef.current ? routeProgress(routeRef.current.line, origin)?.rest : null;
+      fitRoute(left ?? routeRef.current?.line ?? [], { pitch: 0, bearing: 0 });
+    } else recentre();
+  }
+
+  function recentre() {
+    follow(true);
+    if (origin) map.current?.easeTo({ center: [origin.lng, origin.lat], zoom: 16.5, pitch: 45, offset: offset(), duration: 900 });
+  }
+
   async function goToMe() {
+    if (tracking) return recentre();
     const o = await locate();
     if (o) map.current?.easeTo({ center: [o.lng, o.lat], zoom: Math.max(map.current.getZoom(), 14), offset: offset(), duration: 900 });
   }
@@ -409,7 +618,7 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
   ) : null;
 
   return (
-    <div ref={root} className={`map-page sheet-${sheet}`}>
+    <div ref={root} className={`map-page sheet-${sheet}${onTrip ? " is-trip" : ""}`}>
       <h1 className="sr-only">Explore restaurants on the map</h1>
       <div className="map-canvas" ref={box} role="region" aria-label="Map of restaurants. The same restaurants are in the list." />
 
@@ -487,7 +696,37 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
             }}
           />
           <div className="map-scroll">
-            {selected ? (
+            {selected && trip ? (
+              <article className="map-trip">
+                <h2 ref={heading} tabIndex={-1}>
+                  {trip.status === "arrived" ? (route.status === "ready" && !route.route.exact ? `You have reached ${selected.area}` : "You have arrived") : `To ${selected.name}`}
+                </h2>
+                {trip.status === "arrived" ? (
+                  <p>{route.status === "ready" && !route.route.exact ? `${selected.name} has not set its exact pin. Its address is ${selected.fullAddress}.` : `${selected.name}, ${selected.fullAddress}`}</p>
+                ) : (
+                  <p className="map-route-sum">
+                    <strong>{fmtDuration(trip.leftS)}</strong> {fmtDistance(trip.leftM)} left
+                  </p>
+                )}
+                <p role="status">{TRIP_TEXT[trip.status]}</p>
+                <div className="map-actions">
+                  {trip.status === "arrived" ? (
+                    <button type="button" className="btn" onClick={() => { endTrip(); clearRoute(); }}>
+                      Done
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" className="btn" onClick={endTrip}>
+                        End trip
+                      </button>
+                      <button type="button" className="btn btn-ghost" disabled={!origin} onClick={toggleFollow}>
+                        {following ? "Whole route" : "Follow me"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </article>
+            ) : selected ? (
               <article className="map-card">
                 <button type="button" className="map-back" onClick={() => select(null)}>
                   <Icon name="chevronLeft" width={16} height={16} /> All restaurants
@@ -549,6 +788,11 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
                           {route.route.exact ? "" : `Ends at the centre of ${selected.area}, as the exact pin is not set. `}
                           Planned route, without live traffic.
                         </p>
+                        {mapState === "ready" ? (
+                          <button type="button" className="btn map-start" onClick={startTrip}>
+                            Start
+                          </button>
+                        ) : null}
                         <p className="hint">
                           ©{" "}
                           <a href="https://openrouteservice.org/" target="_blank" rel="noreferrer">
@@ -572,8 +816,8 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
                 ) : null}
                 {inAppRoutes ? (
                   <p className="map-external">
-                    <a href={externalDirectionsUrl(selected, origin)} target="_blank" rel="noreferrer">
-                      Open in Google Maps <Icon name="external" width={14} height={14} />
+                    <a href={externalDirectionsUrl(selected, origin, mode)} target="_blank" rel="noreferrer">
+                      {route.status === "ready" ? "Spoken directions in Google Maps" : "Open in Google Maps"} <Icon name="external" width={14} height={14} />
                     </a>
                   </p>
                 ) : (

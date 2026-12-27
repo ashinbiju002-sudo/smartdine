@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NO_FILTERS, distanceM, externalDirectionsUrl, filterForMap, fmtDistance, fmtDuration, isOpenAt, mapPoint, validPin, type Filterable } from "@/lib/logic/geo";
+import { NO_FILTERS, distanceM, externalDirectionsUrl, filterForMap, fmtDistance, fmtDuration, isOpenAt, mapPoint, offRouteLimitM, routeProgress, validPin, type Filterable } from "@/lib/logic/geo";
 import { parseRoute } from "@/lib/services/directions";
 
 afterEach(() => vi.useRealTimers());
@@ -64,5 +64,35 @@ describe("directions", () => {
     expect(parseRoute(body([[76.2, 9.9, 3], [76.3, 9.95, 4]]))).toEqual({ distanceM: 5, durationS: 6, line: [[76.2, 9.9], [76.3, 9.95]] });
     expect(parseRoute(body([[76.2, 9.9], [76.2, 9.9]], {}))).toMatchObject({ distanceM: 0, durationS: 0 });
     for (const bad of [null, {}, { features: [] }, body([[1, 2]]), body([["a", 2], [1, 2]]), body([[1, 2], [3, 4]], { distance: "5" })]) expect(parseRoute(bad)).toBeNull();
+  });
+});
+
+describe("a started trip", () => {
+  // About 1.1 km north, then 1.1 km east.
+  const line: [number, number][] = [[76.3, 9.98], [76.3, 9.99], [76.31, 9.99]];
+  it("measures what is left, the direction and the distance from the route", () => {
+    const p = routeProgress(line, { lat: 9.985, lng: 76.3002 })!;
+    expect(p.alongM).toBeCloseTo(556, -1);
+    expect(p.leftM).toBeCloseTo(556 + 1095, -1);
+    expect(p.offM).toBeCloseTo(22, 0);
+    expect(p.bearing).toBeCloseTo(0);
+    expect(p.rest).toHaveLength(3);
+    expect(routeProgress(line, { lat: 9.99, lng: 76.305 })!.bearing).toBeCloseTo(90);
+  });
+  it("stops at both ends and refuses a line without length", () => {
+    expect(routeProgress(line, { lat: 9.97, lng: 76.3 })!.alongM).toBe(0);
+    expect(routeProgress(line, { lat: 9.99, lng: 76.32 })!.leftM).toBeCloseTo(0);
+    expect(routeProgress([[76.3, 9.98]], { lat: 9.98, lng: 76.3 })).toBeNull();
+    expect(routeProgress([[76.3, 9.98], [76.3, 9.98]], { lat: 9.98, lng: 76.3 })).toBeNull();
+  });
+  it("keeps its place where the route comes back along the same road", () => {
+    const back: [number, number][] = [[76.3, 9.98], [76.3, 9.99], [76.3, 9.98]];
+    const here = { lat: 9.985, lng: 76.3 };
+    expect(routeProgress(back, here, 500)!.alongM).toBeCloseTo(556, -1);
+    expect(routeProgress(back, here, 1600)!.alongM).toBeCloseTo(1668, -1);
+  });
+  it("gives a poor position more room before it counts as off the route", () => {
+    expect(offRouteLimitM(5)).toBe(50);
+    expect(offRouteLimitM(200)).toBe(300);
   });
 });

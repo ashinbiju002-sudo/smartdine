@@ -884,3 +884,19 @@ Run `/unslop`. It was applied to the Explore map, in polish mode: same theme, fo
 ### Tests and verification
 - 352 of 352 tests pass, types are clean, the production build passes, and lint has 0 errors (the same older warning in `Floor3D.tsx`). No new automated tests.
 - Checked in headless Chrome at 390 and 1280px, including keyboard focus inside the sheet. Not tested on a real phone.
+
+## Session 18 - 2026-12-27: Start button for trips on the map
+
+### Request
+A Start button to begin moving to the restaurant.
+
+### What changed
+- **Start** in the route box opens a trip view: time and distance left, the map following the position, "Whole route" / "Follow me", "End trip" and an arrival message.
+- Leaving the route asks for a new one after three stray positions, at most every 30 seconds. A poor GPS fix gets more room.
+- The position is watched only during a trip, and never stored. The screen is kept on where the browser supports it.
+- There are no spoken or written turns; the Google Maps link is there for those.
+- Privacy page and `PRODUCT.md` updated. New logic: `routeProgress` and `offRouteLimitM` in `src/lib/logic/geo.ts`.
+
+### Tests and verification
+- 4 new tests, 356 of 356 pass. Types are clean, the production build passes, and lint has 0 errors.
+- Simulated trips in headless Chrome at 390 and 1280px: progress, new route, failed new route, arrival, ending, blocked location. Not tested on a real phone or a real journey.
