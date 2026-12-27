@@ -4,10 +4,11 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./map.css";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import type { ExpressionSpecification, GeoJSONSource, Map as MapLibreMap, Marker, PaddingOptions } from "maplibre-gl";
+import type { GeoJSONSource, Map as MapLibreMap, Marker, PaddingOptions } from "maplibre-gl";
 import { ButtonLink } from "@/components/ButtonLink";
-import { Icon } from "@/components/Icon";
+import { CLOCHE_DOME, Icon } from "@/components/Icon";
 import { Cover, RatingPill, VerifiedBadge } from "@/components/ui";
+import { BUILDINGS, STYLE_URL, prepareStyle } from "./mapStyle";
 import { KOCHI, NEARBY_KM, NO_FILTERS, distanceM, externalDirectionsUrl, filterForMap, fmtDistance, fmtDuration, type LatLng, type MapFilters, type MapPoint } from "@/lib/logic/geo";
 
 export interface MapRestaurant {
@@ -37,10 +38,9 @@ type RouteInfo = { id: string; mode: Mode; distanceM: number; durationS: number;
 type RouteState = { status: "idle" } | { status: "loading" } | { status: "error"; text: string } | { status: "ready"; route: RouteInfo };
 type Sheet = "peek" | "half" | "full";
 
-const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
-const BUILDINGS = "sd-buildings-3d";
 const PITCH_3D = 58;
-const PIN = '<svg viewBox="0 0 36 44" aria-hidden="true"><path class="map-pin-body" d="M18 1.5C8.9 1.5 1.5 8.8 1.5 17.8 1.5 30 18 42.5 18 42.5S34.5 30 34.5 17.8C34.5 8.8 27.1 1.5 18 1.5Z"/><path class="map-pin-icon" d="M13 10v5a2 2 0 0 0 2 2 2 2 0 0 0 2-2v-5M15 10v15M22.5 17.5V10c-1.7.6-2.7 2.4-2.7 5v2.5h2.7Zm0 0V25"/></svg>';
+// The cloche from the SmartDine logo on a map pin.
+const PIN = `<svg viewBox="0 0 36 44" aria-hidden="true"><path class="map-pin-body" d="M18 1.5C8.9 1.5 1.5 8.8 1.5 17.8 1.5 30 18 42.5 18 42.5S34.5 30 34.5 17.8C34.5 8.8 27.1 1.5 18 1.5Z"/><g class="map-pin-icon" transform="translate(7 7.5) scale(.55)"><circle cx="20" cy="6.5" r="3.5"/><path d="${CLOCHE_DOME}" fill-rule="evenodd"/><rect x="1" y="29" width="38" height="4" rx="2"/></g></svg>`;
 
 const LOCATION_ERRORS: Record<number, string> = {
   1: "Location is blocked for SmartDine. Allow it in your browser settings, or set a starting point on the map.",
@@ -113,7 +113,11 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
       if (id) url.searchParams.set("r", id);
       else url.searchParams.delete("r");
       window.history.replaceState(null, "", url);
-      requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => {
+        // The list and the card share one scroller, so each starts at its top.
+        root.current?.querySelector(".map-scroll")?.scrollTo({ top: 0, behavior: "instant" });
+        heading.current?.focus({ preventScroll: true });
+      });
     },
     [clearRoute],
   );
@@ -541,13 +545,16 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
                         <p className="map-route-sum">
                           <strong>{fmtDuration(route.route.durationS)}</strong> {fmtDistance(route.route.distanceM)}
                         </p>
-                        {route.route.exact ? null : <p>This restaurant has no exact pin yet. The route ends at the centre of {selected.area}.</p>}
+                        <p>
+                          {route.route.exact ? "" : `Ends at the centre of ${selected.area}, as the exact pin is not set. `}
+                          Planned route, without live traffic.
+                        </p>
                         <p className="hint">
-                          Calculated route, not turn-by-turn navigation. The time does not include live traffic. Route ©{" "}
+                          ©{" "}
                           <a href="https://openrouteservice.org/" target="_blank" rel="noreferrer">
                             openrouteservice.org by HeiGIT
                           </a>
-                          , map data © OpenStreetMap contributors.
+                          , map data © OpenStreetMap contributors
                         </p>
                       </>
                     ) : null}
@@ -655,7 +662,11 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
                             <strong>{r.name}</strong>
                             <span>{r.cuisines}</span>
                             <span>
-                              {r.ratingCount ? `${r.rating.toFixed(1)} ★ · ` : ""}
+                              {r.ratingCount ? (
+                                <>
+                                  <Icon name="star" className="map-star" /> {r.rating.toFixed(1)} ·{" "}
+                                </>
+                              ) : null}
                               {r.price} · {r.area}
                               {away(r) ? ` · ${away(r)}` : ""}
                             </span>
@@ -668,7 +679,7 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
                     ))}
                   </ul>
                 )}
-                {shown.some((r) => r.point && !r.point.exact) ? <p className="hint">Dashed pins mark the area only. Those restaurants have not set an exact location.</p> : null}
+                {shown.some((r) => r.point && !r.point.exact) ? <p className="hint">Outlined pins show the area only. Those restaurants have not set an exact location.</p> : null}
               </>
             )}
           </div>
@@ -714,37 +725,4 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
       ) : null}
     </div>
   );
-}
-
-/** Our own building and route layers, placed under the map's text so street names stay readable. */
-function prepareStyle(m: MapLibreMap) {
-  const layers = m.getStyle().layers;
-  const firstLabel = layers.find((l) => l.type === "symbol" && l.id.includes("name"))?.id ?? layers.find((l) => l.type === "symbol")?.id;
-  if (m.getLayer("building-3d")) m.setLayoutProperty("building-3d", "visibility", "none");
-  // Other places' names compete with the restaurant pins.
-  for (const id of ["poi_r20", "poi_r7"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", "none");
-  const height: ExpressionSpecification = ["coalesce", ["get", "render_height"], 5];
-  m.addLayer(
-    {
-      id: BUILDINGS,
-      type: "fill-extrusion",
-      source: "openmaptiles",
-      "source-layer": "building",
-      minzoom: 14,
-      filter: ["!", ["has", "hide_3d"]],
-      paint: {
-        "fill-extrusion-color": ["interpolate", ["linear"], height, 0, "#efe4d8", 20, "#e3cdb9", 80, "#cfa98d"],
-        "fill-extrusion-height": height,
-        "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-        "fill-extrusion-opacity": 0,
-        "fill-extrusion-opacity-transition": { duration: 700, delay: 0 },
-      },
-    },
-    firstLabel,
-  );
-  m.addSource("sd-route", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } } });
-  const layout = { "line-cap": "round", "line-join": "round" } as const;
-  const width = (a: number, b: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 10, a, 17, b];
-  m.addLayer({ id: "sd-route-edge", type: "line", source: "sd-route", layout, paint: { "line-color": "#ffffff", "line-width": width(7, 13) } }, firstLabel);
-  m.addLayer({ id: "sd-route-line", type: "line", source: "sd-route", layout, paint: { "line-color": "#2467d6", "line-width": width(4, 8) } }, firstLabel);
 }

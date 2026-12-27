@@ -867,3 +867,20 @@ Add a 3D map with restaurant discovery, directions and partner-managed locations
 ### Open items
 - Each restaurant has to set its exact pin. `ORS_API_KEY` is not in the local `.env`.
 - The partner location picker still uses Leaflet.
+
+
+## Session 17 - 2026-12-27: Explore map polish
+
+### Request
+Run `/unslop`. It was applied to the Explore map, in polish mode: same theme, fonts, layout and features.
+
+### What changed
+- **Map colours** (`components/map/mapStyle.ts`, new): the Liberty style is recoloured to cream land, muted green water, terracotta roads and clay 3D buildings.
+- **Pins**: the logo's cloche. Solid means an exact location, outlined means the area only.
+- **Panel**: small text cut to 12, 14 and 16px, spacing on the 4px grid, shorter route notes with the credits kept, a drawn star in the list.
+- **Motion**: the location dot no longer pulses, and the phone sheet slides with a transform instead of animating its height.
+- **Fixed**: opening a restaurant from a scrolled list started part-way down its card.
+
+### Tests and verification
+- 352 of 352 tests pass, types are clean, the production build passes, and lint has 0 errors (the same older warning in `Floor3D.tsx`). No new automated tests.
+- Checked in headless Chrome at 390 and 1280px, including keyboard focus inside the sheet. Not tested on a real phone.
