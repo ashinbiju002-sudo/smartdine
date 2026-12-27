@@ -1,12 +1,13 @@
 import { ButtonLink } from "@/components/ButtonLink";
 import { requirePartner } from "@/lib/auth";
 import { fmtHM, sp } from "@/lib/format";
-import { setAcceptingBookingsAction, updateRestaurantAction } from "@/app/actions/partner";
+import { setAcceptingBookingsAction, updateLocationAction, updateRestaurantAction } from "@/app/actions/partner";
 import { changePasswordAction } from "@/app/actions/auth";
 import { Icon } from "@/components/Icon";
 import { PasswordField } from "@/components/PasswordField";
 import { Alert, Cover, Flash, StatusBadge } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/partner/ConfirmSubmit";
+import { MapPicker } from "@/components/verification/MapPicker";
 import { Card, PtHead } from "@/components/partner/ui";
 
 export const metadata = { title: "Settings · Partner" };
@@ -16,6 +17,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 const NAV = [
   ["availability", "Online bookings"],
   ["profile", "Restaurant profile"],
+  ["location", "Map location"],
   ["hours", "Opening hours"],
   ["policies", "Reservation policies"],
   ["billing", "Tax & service"],
@@ -97,6 +99,28 @@ export default async function PartnerSettingsPage({ searchParams }: Props) {
                 </form>
               </div>
             )}
+          </Card>
+
+          <Card
+            id="location"
+            title="Map location"
+            description="Your pin on the Explore map, and where directions take diners"
+            action={r.latitude !== null ? <span className="badge badge-green">Exact pin set</span> : <span className="badge badge-amber">No exact pin</span>}
+          >
+            <form action={updateLocationAction} className="stack-sm">
+              {r.latitude === null ? <Alert tone="info">Until you place a pin, diners only see the area, {r.area}, marked as approximate.</Alert> : null}
+              <MapPicker key={`${r.latitude},${r.longitude}`} latitude={r.latitude} longitude={r.longitude} />
+              <div className="row" style={{ justifyContent: "flex-end" }}>
+                {r.latitude !== null && r.status === "APPROVED" ? (
+                  <ButtonLink href={`/map?r=${r.id}`} className="btn btn-ghost">
+                    View on the map
+                  </ButtonLink>
+                ) : null}
+                <ConfirmSubmit className="btn" pendingLabel="Saving…">
+                  Save location
+                </ConfirmSubmit>
+              </div>
+            </form>
           </Card>
 
           <Card title="Restaurant details" description="What diners see on your listing, and the rules SmartDine uses to take bookings">

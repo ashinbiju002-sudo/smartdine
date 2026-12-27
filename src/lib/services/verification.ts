@@ -163,6 +163,7 @@ export const stepOf = (a: PartnerApplication): RestaurantStep => ({
 
 const listingData = (d: PartnerApplication | RestaurantStep) => ({
   name: d.name, description: d.description, area: d.area, address: [d.addressLine, d.area, [d.city, d.pincode].filter(Boolean).join(" ")].filter(Boolean).join(", "), cuisines: d.cuisines, openTime: d.openTime, closeTime: d.closeTime,
+  ...(d.latitude !== null && d.longitude !== null ? { latitude: d.latitude, longitude: d.longitude } : {}),
 });
 
 /** Saves whatever was typed. Once it is complete, the draft restaurant exists and its menu and tables can be prepared. */

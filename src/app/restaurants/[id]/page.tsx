@@ -630,6 +630,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
             </div>
             <p className="row-tight" style={{ marginTop: 14, marginBottom: 0 }}>
               <Icon name="pin" width={16} height={16} style={{ color: "var(--ink-2)" }} /> {fullAddress(r)}
+              {r.status === "APPROVED" ? <Link href={`/map?r=${r.id}`}>View on map</Link> : null}
             </p>
             {isVerified(r) ? (
               <p className="hint">SmartDine Verified means our team checked the business details this restaurant gave us. It is not a government certification or a guarantee of food quality or safety.</p>

@@ -28,6 +28,7 @@ function navFor(role: string | null): NavItem[] {
   }
   return [
     { href: "/restaurants", label: "Explore", icon: "compass" },
+    { href: "/map", label: "Map", icon: "map" },
     { href: "/autopilot", label: "Autopilot", icon: "route" },
     { href: "/deals", label: "Deals", icon: "tag" },
     { href: "/groups", label: "Groups", icon: "users" },
@@ -56,6 +57,7 @@ function bottomFor(role: string | null): NavItem[] {
   return [
     { href: "/", label: "Home", icon: "home" },
     { href: "/restaurants", label: "Explore", icon: "compass" },
+    { href: "/map", label: "Map", icon: "map" },
     { href: "/autopilot", label: "Autopilot", icon: "route" },
     role ? { href: "/dashboard", label: "My dining", icon: "calendar" } : { href: "/login", label: "Sign in", icon: "user" },
   ];

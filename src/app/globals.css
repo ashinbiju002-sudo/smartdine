@@ -1619,7 +1619,10 @@ body:has(.res-page) .ai-fab { display: none; }
 .header-search button { display: grid; place-items: center; width: 36px; height: 36px; margin-right: 4px; border: 0; border-radius: 999px; background: var(--ember); color: #fff; cursor: pointer; flex: none; transition: background-color var(--dur); }
 .header-search button:hover { background: var(--ember-deep); }
 .header-search button svg { width: 16px; height: 16px; }
-@media (min-width: 1180px) { .header-search { display: flex; } .site-header .bar { gap: 24px; } }
+/* The search gives way before the navigation does, so no link is cut off. */
+@media (min-width: 1180px) { .header-search { display: flex; flex-basis: 340px; margin-left: auto; } .header-search ~ .header-right { margin-left: 0; } .site-header .bar { gap: 20px; } .site-header .nav:has(~ .header-search) { flex: none; gap: 2px; } .site-header .nav:has(~ .header-search) a { padding-inline: 11px; } }
+@media (max-width: 1179px) { .site-header .bar { gap: 20px; } .site-header .nav { gap: 0; } .site-header .nav a { padding-inline: 10px; } }
+@media (min-width: 800px) and (max-width: 899px) { .site-header .bar { gap: 12px; } .site-header .nav a { padding-inline: 5px; font-size: 0.875rem; } }
 
 /* Home banner: terracotta, condensed display type, cut-out dishes, carousel */
 .hb { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--radius-banner); background: #a84325; color: #fffcf8; }

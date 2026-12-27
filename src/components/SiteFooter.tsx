@@ -22,6 +22,7 @@ export function SiteFooter() {
             <h4>Dine</h4>
             <ul>
               <li><Link href="/restaurants">Explore restaurants</Link></li>
+              <li><Link href="/map">Explore on the map</Link></li>
               <li><Link href="/autopilot">Autopilot meal planner</Link></li>
               <li><Link href="/compare">Compare restaurants</Link></li>
               <li><Link href="/deals">Surplus food deals</Link></li>

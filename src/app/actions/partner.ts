@@ -15,6 +15,7 @@ import { staffQueueAction } from "@/lib/services/queue";
 import { updateServingTask } from "@/lib/services/orders";
 import { notifyDealSubscribers } from "@/lib/services/deals";
 import { recordDetailsChange } from "@/lib/services/verification";
+import { setRestaurantLocation } from "@/lib/services/location";
 import { notify } from "@/lib/notify";
 import { safeImageUrl, safePath } from "@/lib/safe";
 import { logActivity } from "@/lib/activity";
@@ -95,6 +96,13 @@ export async function updateRestaurantAction(fd: FormData) {
   const changes = (["name", "address", "area"] as const).filter((k) => p.data[k] !== restaurant[k]).map((k) => `${k} changed from "${restaurant[k]}" to "${p.data[k]}"`);
   if (changes.length) await recordDetailsChange(user, restaurant.id, changes.join("; "));
   redirect(withMessage("/partner/settings", "ok", "Restaurant profile updated."));
+}
+
+export async function updateLocationAction(fd: FormData) {
+  const { user, restaurant } = await requirePartner();
+  const num = (k: string) => (str(fd, k) === "" ? null : Number(str(fd, k)));
+  const r = await setRestaurantLocation(user, restaurant.id, num("latitude"), num("longitude"));
+  redirect(withMessage("/partner/settings", r.ok ? "ok" : "error", r.ok ? "Map location saved." : r.error));
 }
 
 export async function updateWaitEstimateAction(fd: FormData) {

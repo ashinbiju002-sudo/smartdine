@@ -24,7 +24,8 @@ export default function PrivacyPage() {
       </ul>
       <p>We keep the record of decisions, without the files, so that they can be explained later.</p>
       <h2>Services we use</h2>
-      <p>Supabase stores the database and files, Vercel runs the website, and Razorpay handles online payments; we do not store card details. Google Gemini may answer questions you type to the dining assistant. Maps are loaded from OpenStreetMap, which receives your network address when you open one.</p>
+      <p>Supabase stores the database and files, Vercel runs the website, and Razorpay handles online payments; we do not store card details. Google Gemini may answer questions you type to the dining assistant. Maps are loaded from OpenFreeMap and OpenStreetMap, which receive your network address when you open one.</p>
+      <p>The Explore map asks for your location only when you tap a button that needs it. It is used in your browser to show distances. If you ask for directions, your starting point is sent through our server to openrouteservice (HeiGIT) to work out the route. We do not store it.</p>
       <h2>Your choices</h2>
       <p>You can correct your profile at any time. To ask for a copy of your information or its deletion, contact the SmartDine administrator. Some booking and payment records may have to be kept by law.</p>
     </article>

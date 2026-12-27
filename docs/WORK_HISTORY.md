@@ -839,3 +839,30 @@ All were reproduced first, on a throwaway database.
 - Measured in headless Chrome at 320, 375, 390, 430, 768, 1024 and 1280px, on four booking states and the reservations list. Tapping "+30 min" at 375px updated the arrival and the hold.
 - Not tested on a real iPhone, a real Android phone or in WhatsApp's browser.
 - Only styles and markup changed. No migration and no new environment variable.
+
+
+## Session 16 - 2026-12-27: Explore map, directions and partner map pins
+
+### Request
+Add a 3D map with restaurant discovery, directions and partner-managed locations (pasted brief).
+
+### What changed
+- **Explore map** (`/map`, `components/map/`): MapLibre with OpenFreeMap's Liberty style, a 2D/3D switch, search, filters and a restaurant card with live free tables. Desktop has a side panel, phones a bottom sheet. Linked from the header, bottom navigation, footer and restaurant page.
+- **Pins** (`logic/geo.ts`): no listed restaurant has coordinates yet. Those show a dashed pin at the centre of their area, marked as approximate. Area centres come from OpenStreetMap.
+- **Directions** (`api/directions`, `services/directions.ts`): openrouteservice through our server, with limits per visitor and for the whole app. The start point is not stored. Without `ORS_API_KEY` the map offers Google Maps.
+- **Partner settings**: a "Map location" card. `services/location.ts` only updates the owner's restaurant.
+- **Database**: migration `20261227090000_restaurant_location` adds nullable `latitude` and `longitude`, with a range check.
+- **Security headers**: OpenFreeMap allowed in `connect-src`, a `worker-src`, and geolocation for our own pages.
+- The privacy page draft now covers maps and location.
+
+### Tests and verification
+- 16 new tests, 352 of 352 pass. Types are clean, the production build passes, lint has 0 errors (the same older warning in `Floor3D.tsx`).
+- Checked in headless Chrome at 390 and 1280px on a production build with a throwaway database: pins, filters, 2D/3D, allowed and denied location, a start point picked on the map, a booking made from a map slot, saving a partner pin, and the map service being down.
+- Routes were tested with a stand-in provider only. Not tested: a real openrouteservice key, a real phone.
+
+### Deployment
+- The migration was run on the live database, then the change was pushed to `main`, which Vercel deploys. `ORS_API_KEY` is not set yet, so the map offers Google Maps for directions.
+
+### Open items
+- Add `ORS_API_KEY` in `.env` and Vercel, and have each restaurant set its pin.
+- The partner location picker still uses Leaflet.
