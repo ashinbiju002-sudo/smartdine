@@ -114,6 +114,13 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
     return { top: 136, right: 64, bottom: Math.round((h + nav) / 2) + 32, left: 32 };
   }, []);
 
+  /** Room for the first view of all pins. On phones the sheet is still low (112px in map.css), and whole pins, 36 by 44px, must clear the filters, the map buttons and a two-line attribution. */
+  const startPadding = useCallback((): PaddingOptions => {
+    if (window.matchMedia("(min-width: 900px)").matches) return padding();
+    const nav = document.querySelector<HTMLElement>(".bottom-nav")?.offsetHeight ?? 0;
+    return { top: 168, right: 76, bottom: 112 + nav + 52, left: 44 };
+  }, [padding]);
+
   /** The same room as a camera offset. (Padding given to easeTo stays on the map and would be added again by fitBounds.) */
   const offset = useCallback((): [number, number] => {
     const p = padding();
@@ -184,7 +191,7 @@ export function ExploreMap({ restaurants, date, today, party, initialId, inAppRo
         else if (points.length) {
           const b = new ml.LngLatBounds();
           points.forEach((p) => b.extend([p.lng, p.lat]));
-          m.fitBounds(b, { padding: padding(), maxZoom: 14, animate: false });
+          m.fitBounds(b, { padding: startPadding(), maxZoom: 14, animate: false });
         }
         timer = setTimeout(() => setMapState((s) => (s === "loading" ? "failed" : s)), 20_000);
         m.on("load", () => {
