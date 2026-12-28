@@ -39,6 +39,15 @@
             </intent-filter>
         </activity>
 
+        <!-- The library switches this on at every launch, and the app crashes if it is not declared. It opens the site's data settings. -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/site_url" />
+        </activity>
+        <!-- Lets the browser bring the running app back to the front. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" android:exported="false" />
+
         <!-- Hands the splash image to the browser, so it stays up until the page is drawn. -->
         <provider
             android:name="androidx.core.content.FileProvider"
