@@ -4,7 +4,8 @@ AI-driven smart restaurant reservation and dining management. This is a **Next.j
 `docs/SmartDine_SRS.md`. Data lives in PostgreSQL on Supabase, it deploys to Vercel, and AI is optional.
 
 > The SRS targets an Android-first app. This project implements it as a mobile-first responsive web app
-> (Next.js), as requested. It runs in a phone browser and can later be wrapped as a PWA or Android WebView.
+> (Next.js), as requested. It runs in a phone browser, can be installed from there, and
+> has an Android app in `android/` that opens the live site full screen (see `android/README.md`).
 
 ## Quick start (local)
 
@@ -76,8 +77,9 @@ Edit `prisma/schema.prisma`, add a folder with a `migration.sql` under `prisma/m
    `SMARTDINE_AI_MODEL`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and
    `APP_URL` (your site's address, for links in emails).
    Partner applications also need `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET`.
-   Email (the `SMTP_` settings and `MAIL_FROM`) is optional: without it applicants can still submit, and
-   administrators see their address marked "Not verified".
+   Email (the `SMTP_` settings and `MAIL_FROM`) is optional. With it, each booking emails the diner, the restaurant
+   owner and every active administrator, and partner applicants must confirm an emailed code. Without it applicants
+   can still submit, and administrators see their address marked "Not verified".
 3. Preview deployments would use live data if they had these variables; give them a separate Supabase project.
 4. Change the demo account passwords, then deploy. Migrations are not run by the build: run `npm run db:migrate` first.
 
@@ -195,11 +197,11 @@ rates. Every plan shows its reasons, its warnings and the score for each factor.
 | Surplus deals: quantity, expiry, safety confirmation | Working |
 | Crowd prediction | Historical-average baseline on **synthetic demo data**, with a held-out MAE that is a demo metric only |
 | AI Dining Assistant | Grounded retrieval; Gemini optional, with a deterministic fallback |
-| Notifications | In-app (stored in the DB and shown when a page loads); no push |
+| Notifications | In-app (stored in the DB and shown when a page loads), plus email for new bookings when SMTP is set; no push |
 
 ## Limitations
 
-- Web app rather than native Android. No push notifications, and offer expiry runs when pages load rather than on a
+- The Android app shows the website and needs a connection. No push notifications, and offer expiry runs when pages load rather than on a
   background job.
 - No POS integration or real crowd sensing (SRS 9.2). Payments are Razorpay test mode; the map only sets a restaurant's location.
 - Do not add a route-level `loading.tsx`: with Next.js 15.5 in production it made links and form redirects stall at random.

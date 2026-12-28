@@ -914,3 +914,37 @@ A Start button to begin moving to the restaurant.
 - Try a trip on a real phone. Browsers stop sending positions when the screen locks or another app is opened.
 - Trips end at the centre of the area until each restaurant sets its exact pin.
 - The time left comes from the planned route, without live traffic.
+
+## Session 19 - 2026-12-28: map pins, booking emails and the Android app
+
+### Request
+1. A more professional icon on the map, and no pin hidden when the map opens on phones.
+2. Booking emails to the diner and the administrator, professionally designed with the logo.
+3. An Android app.
+
+### What changed
+- **Map pins** use the app's fork and knife icon on a simpler pin. The logo had too much detail at that size.
+- **Map start view on phones** leaves room for the filters, map buttons, sheet and attribution, so no pin starts underneath them.
+- **Booking emails** now also go to every active administrator, without the guest's notes, which can hold health details. All emails share a new layout in `src/lib/emailTemplate.ts`, with the logo attached to the message. Addresses that can never receive mail, such as the demo accounts, are skipped. The privacy page mentions the administrators' copy.
+- **SMTP is on in production**, so partner applicants must now confirm an emailed code.
+- **Android app** in `android/`: a Trusted Web Activity for the live site, version 1.0.1. The site gained a web manifest, app icons and `/.well-known/assetlinks.json`. The signing key is kept outside the repository.
+
+### Bug fixed
+- Android 1.0.0 crashed on start: the manifest did not declare `ManageDataLauncherActivity`, which the browser library enables at every launch. 1.0.0 had been handed over without being run.
+
+### Tests and verification
+- 358 of 358 tests pass, types and lint are clean, and the production build passes. Tests can no longer send real mail.
+- Pins measured in Chrome at six sizes from 320 to 1280px: none covered. Repeated on the live site at 390 and 320px.
+- Gmail accepted two sample emails. No email from a real booking on the live site has been confirmed.
+- Android 1.0.1 on an Android 16 emulator: opens full screen, reopens, and opens links to the site.
+
+### Deployment
+- Live from `main`: `fd5038b`, `c55349d`, `c9fe03d` and `2a75b5a`. The Android fix is `0c9ccd4`. No database change.
+
+### Open items
+- Make a real booking on the live site and check that both emails arrive.
+- Try sign-in, location, the QR scanner and a test payment in the app on a real phone.
+- The restaurants' owner accounts use demo addresses, so owners get no email yet.
+- Changes and cancellations are not emailed.
+- Before a Google Play release, add Play's signing fingerprint to `assetlinks.json`.
+- Two pins in central Kochi overlap on phones until the map is zoomed in.

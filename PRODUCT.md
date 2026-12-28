@@ -6,7 +6,7 @@
 
 web
 
-Mobile-first responsive Next.js app. The SRS recommended Android-first; the owner chose a web app instead (it can later be wrapped as a PWA or Android WebView).
+Mobile-first responsive Next.js app. The SRS recommended Android-first; the owner chose a web app instead. An Android app in `android/` opens the live site full screen.
 
 ## Users
 
