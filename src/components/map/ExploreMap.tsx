@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker, PaddingOptions } from "maplibre-gl";
 import { ButtonLink } from "@/components/ButtonLink";
-import { CLOCHE_DOME, Icon } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { Cover, RatingPill, VerifiedBadge } from "@/components/ui";
 import { BUILDINGS, STYLE_URL, prepareStyle } from "./mapStyle";
 import { KOCHI, NEARBY_KM, NO_FILTERS, distanceM, externalDirectionsUrl, filterForMap, fmtDistance, fmtDuration, offRouteLimitM, routeProgress, type LatLng, type MapFilters, type MapPoint } from "@/lib/logic/geo";
@@ -51,8 +51,8 @@ const TRIP_TEXT: Record<Trip["status"], string> = {
 const REROUTE_MS = 30_000;
 
 const PITCH_3D = 58;
-// The cloche from the SmartDine logo on a map pin.
-const PIN = `<svg viewBox="0 0 36 44" aria-hidden="true"><path class="map-pin-body" d="M18 1.5C8.9 1.5 1.5 8.8 1.5 17.8 1.5 30 18 42.5 18 42.5S34.5 30 34.5 17.8C34.5 8.8 27.1 1.5 18 1.5Z"/><g class="map-pin-icon" transform="translate(7 7.5) scale(.55)"><circle cx="20" cy="6.5" r="3.5"/><path d="${CLOCHE_DOME}" fill-rule="evenodd"/><rect x="1" y="29" width="38" height="4" rx="2"/></g></svg>`;
+// The "utensils" icon from Icon.tsx on a map pin. The logo has too much detail to read at this size.
+const PIN = `<svg viewBox="0 0 36 44" aria-hidden="true"><path class="map-pin-body" d="M18 42.5C13 37.5 3 28.5 3 17a15 15 0 0 1 30 0C33 28.5 23 37.5 18 42.5Z"/><path class="map-pin-icon" transform="translate(9 8) scale(.75)" d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`;
 
 const LOCATION_ERRORS: Record<number, string> = {
   1: "Location is blocked for SmartDine. Allow it in your browser settings, or set a starting point on the map.",

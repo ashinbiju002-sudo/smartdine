@@ -130,7 +130,7 @@ export function Icon({
  * The check is a hole (even-odd fill), so the mark sits on any background.
  * Geometry: 40 x 34 grid. Dome r=17 on a 34-unit base, 4-unit plate, knob r=3.5.
  */
-export const CLOCHE_DOME =
+const CLOCHE_DOME =
   "M3 26A17 17 0 0 1 37 26Z" +
   "M11.086 19.414L15.586 23.914A2 2 0 0 0 18.414 23.914L27.414 14.914A2 2 0 0 0 24.586 12.086L17 19.672L13.914 16.586A2 2 0 0 0 11.086 19.414Z";
 

@@ -96,18 +96,18 @@ select.map-chip { padding-right: 32px; }
 /* Pins. MapLibre moves the button itself, so only its children are animated. */
 .map-pin { width: 36px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .map-pin[hidden] { display: none; }
-.map-pin svg { display: block; width: 36px; height: 44px; filter: drop-shadow(0 3px 4px rgba(46, 29, 24, 0.3)); transform-origin: 50% 100%; transition: transform 0.2s var(--ease); }
-.map-pin-body { fill: var(--ember); stroke: #fffcf8; stroke-width: 2; }
-.map-pin-icon { fill: #fffcf8; }
+.map-pin svg { display: block; width: 36px; height: 44px; filter: drop-shadow(0 1px 2px rgba(46, 29, 24, 0.35)); transform-origin: 50% 100%; transition: transform 0.2s var(--ease); }
+.map-pin-body { fill: var(--ember); stroke: #fffcf8; stroke-width: 2; stroke-linejoin: round; }
+.map-pin-icon { fill: none; stroke: #fffcf8; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .map-pin.is-area .map-pin-body { fill: #fffcf8; stroke: var(--ember); }
-.map-pin.is-area .map-pin-icon { fill: var(--ember); }
+.map-pin.is-area .map-pin-icon { stroke: var(--ember); }
 .map-pin:hover .map-pin-body { fill: var(--ember-deep); }
 .map-pin.is-area:hover .map-pin-body { fill: var(--ember-soft); }
 .map-pin.is-selected { z-index: 2; }
 .map-pin.is-selected svg { transform: scale(1.28); }
 .map-pin.is-selected .map-pin-body { fill: var(--heading); }
 .map-pin.is-area.is-selected .map-pin-body { fill: #fffcf8; stroke: var(--heading); stroke-width: 2.5; }
-.map-pin.is-area.is-selected .map-pin-icon { fill: var(--heading); }
+.map-pin.is-area.is-selected .map-pin-icon { stroke: var(--heading); }
 .map-pin-name { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; padding: 2px 8px; border-radius: 8px; background: var(--surface); box-shadow: var(--shadow-sm); color: var(--heading); font: 600 0.75rem/1.4 var(--font); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .map-pin:hover .map-pin-name, .map-pin:focus-visible .map-pin-name, .map-pin.is-selected .map-pin-name { opacity: 1; }
 .map-pin:hover, .map-pin:focus-visible { z-index: 3; }
