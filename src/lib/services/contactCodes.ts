@@ -7,7 +7,7 @@ import { emailEnabled, sendEmail } from "../email";
 import { withLock } from "../lock";
 import { recordAttempt } from "../rateLimit";
 import { fail, ok, type Result } from "../result";
-import { renderEmail } from "./bookingEmails";
+import { renderEmail } from "../emailTemplate";
 import { appUrl } from "../email";
 
 export const CODE_MINUTES = 10;

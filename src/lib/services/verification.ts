@@ -37,7 +37,7 @@ import { BusinessError, fail, ok, type Result } from "../result";
 import { ABANDONED_DRAFT_DAYS, REJECTED_RETENTION_DAYS, REMOVED_RETENTION_DAYS } from "../retention";
 import { DOCUMENT_BUCKET, PHOTO_BUCKET, publicUrl, putFile, removeFiles, storageConfigured } from "../storage";
 import { checkDocument, checkPhoto, displayName } from "../uploads";
-import { renderEmail } from "./bookingEmails";
+import { renderEmail } from "../emailTemplate";
 
 export const MAX_OTHER_DOCUMENTS = 5;
 export const MAX_PHOTOS = 6;

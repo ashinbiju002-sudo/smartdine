@@ -14,7 +14,7 @@ import {
 } from "../logic/availability";
 import type { CandidateSlot } from "../logic/autopilot";
 import { notify } from "../notify";
-import { fmtDateTime, fmtTime } from "../format";
+import { bookingRef, fmtDateTime, fmtTime } from "../format";
 import { canReportLate, expectedArrival, lateHold, lateRequestError } from "../logic/lateness";
 import { BusinessError, fail, ok, type Result } from "../result";
 import { isWriteConflict, lockRow, withLock } from "../lock";
@@ -45,10 +45,7 @@ export function customerLockKey(customerId: string): string {
   return `customer:${customerId}`;
 }
 
-/** Short human-friendly booking reference shown on confirmations (derived from the id). */
-export function bookingRef(id: string): string {
-  return `SD-${id.slice(-6).toUpperCase()}`;
-}
+export { bookingRef };
 
 /** Active bookings that overlap [from, to) for a restaurant. */
 export async function bookingsBetween(

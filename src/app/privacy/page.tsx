@@ -10,7 +10,7 @@ export default function PrivacyPage() {
       <p className="muted">Version {TERMS_VERSION}</p>
       <p>This page explains what SmartDine keeps about diners and restaurant partners, and why.</p>
       <h2>Diners</h2>
-      <p>We keep your name, email, optional phone number, food preferences and allergies, bookings, orders, reviews and notifications. A restaurant you book with sees your name, phone number, booking notes, and the diet and allergy details that help it serve you.</p>
+      <p>We keep your name, email, optional phone number, food preferences and allergies, bookings, orders, reviews and notifications. A restaurant you book with sees your name, phone number, booking notes, and the diet and allergy details that help it serve you. SmartDine administrators are emailed a copy of each booking with your name, email, phone number, restaurant, time and party size.</p>
       <h2>Restaurant partners</h2>
       <p>We keep your name, business email, mobile number, role, restaurant details and the business documents you upload. We use them to decide whether to list your restaurant and to contact you about it.</p>
       <p>Restaurant details and photos are public once you are listed. Verification documents are never public and are never shown to diners. Only you and SmartDine administrators can open them, and each time an administrator opens one it is recorded.</p>

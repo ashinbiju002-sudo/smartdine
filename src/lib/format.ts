@@ -10,6 +10,11 @@ export function fmtTime(d: Date): string {
   return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
 }
 
+/** Short human-friendly booking reference shown on confirmations (derived from the id). */
+export function bookingRef(id: string): string {
+  return `SD-${id.slice(-6).toUpperCase()}`;
+}
+
 /** Street address with the area, without repeating an area the address already contains. */
 export function fullAddress(r: { address: string; area: string }): string {
   return r.address.includes(r.area) ? r.address : [r.address, r.area].filter(Boolean).join(", ");
