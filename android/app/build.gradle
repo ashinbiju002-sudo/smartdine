@@ -1,0 +1,47 @@
+plugins { id "com.android.application" }
+
+// The signing key lives outside the repository. See android/README.md.
+def keyFile = file(System.getenv("SMARTDINE_KEYSTORE_PROPERTIES") ?: "${System.getProperty('user.home')}/smartdine-android-key/keystore.properties")
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace "app.vercel.smartdine_three"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "app.vercel.smartdine_three"
+        minSdk 26
+        targetSdk 36
+        // Raise versionCode for every upload to Google Play.
+        versionCode 1
+        versionName "1.0.0"
+        // The site the app opens. It must serve /.well-known/assetlinks.json for this app and key.
+        manifestPlaceholders = [host: "smartdine-three.vercel.app"]
+        resValue "string", "site_url", "https://smartdine-three.vercel.app/"
+    }
+    if (keyFile.exists()) {
+        signingConfigs {
+            release {
+                storeFile new File(keyFile.parentFile, key["storeFile"])
+                storePassword key["storePassword"]
+                keyAlias key["keyAlias"]
+                keyPassword key["storePassword"]
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+            if (keyFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0" }

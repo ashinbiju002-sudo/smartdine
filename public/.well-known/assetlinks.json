@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.smartdine_three",
+      "sha256_cert_fingerprints": [
+        "EB:C8:AC:08:D1:6A:23:72:9A:A6:89:7A:73:E0:DC:5B:D0:33:B9:DE:F1:98:91:2C:BA:54:62:2D:24:75:E5:A8"
+      ]
+    }
+  }
+]
