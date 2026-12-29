@@ -1,0 +1,24 @@
+# Supabase pauses free projects that see too little database activity. The live restaurant list reads the
+# database on every visit, so opening it a few times a day counts as use. No secrets needed.
+# GitHub turns scheduled workflows off after 60 days without repository activity: re-enable it in the Actions tab.
+name: Keep Supabase active
+
+on:
+  schedule:
+    - cron: "17 */4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Open the restaurant list
+        run: |
+          curl -sS --fail --connect-timeout 20 --max-time 60 --retry 4 --retry-delay 30 --retry-all-errors \
+            -o page.html https://smartdine-three.vercel.app/restaurants
+          # Restaurant links only appear when the database answered.
+          grep -qE '/restaurants/c[a-z0-9]{20,}' page.html
+          echo "Database answered"
