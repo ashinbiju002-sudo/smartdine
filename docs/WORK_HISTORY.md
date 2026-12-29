@@ -948,3 +948,20 @@ A Start button to begin moving to the restaurant.
 - Changes and cancellations are not emailed.
 - Before a Google Play release, add Play's signing fingerprint to `assetlinks.json`.
 - Two pins in central Kochi overlap on phones until the map is zoomed in.
+
+## Session 20 - 2026-12-29: typo-tolerant search
+
+### Request
+Elasticsearch. Postgres search was agreed instead: no extra server to pay for or keep in sync at this size.
+
+### What changed
+- Restaurant search forgives misspellings and also covers available dishes and addresses. Every meaningful word must match somewhere. New service: `src/lib/services/search.ts`.
+- **Best match** is a new sort, the default when a query is typed.
+- Migration `20261229090000_search_trigram` installs `pg_trgm` and changes no table. Without it, search falls back to plain matching.
+
+### Tests and verification
+- 7 new tests, 365 of 365 pass. Types are clean, lint has 0 errors, and the production build passes.
+- 14 search pages loaded from a production build against a throwaway seeded database, without server errors.
+
+### Open items
+- The map, deals and admin searches still use plain matching.

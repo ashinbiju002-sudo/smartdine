@@ -108,7 +108,7 @@ export default async function HomePage({ searchParams }: Props) {
           </div>
           <div className="search-grid">
             <div className="sf">
-              <label htmlFor="hq">Restaurant or cuisine</label>
+              <label htmlFor="hq">Restaurant, dish or cuisine</label>
               <input id="hq" name="q" type="search" placeholder="Kerala, pizza, Malabar…" autoComplete="off" />
             </div>
             <div className="sf">

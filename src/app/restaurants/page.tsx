@@ -9,6 +9,7 @@ import { bayesianRating } from "@/lib/logic/recommend";
 import { combineDateTime, dayFromLink, toDateInput } from "@/lib/logic/time";
 import { daySlots } from "@/lib/services/reservations";
 import { recentBookingCounts } from "@/lib/services/recommendations";
+import { searchRestaurants } from "@/lib/services/search";
 import { Icon } from "@/components/Icon";
 import { RestaurantCard } from "@/components/RestaurantCard";
 import { Empty, Flash, PageHeader } from "@/components/ui";
@@ -21,6 +22,7 @@ const PAGE_SIZE = 9;
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const SORTS: Record<string, string> = {
+  match: "Best match", // offered only with a search
   rating: "Top rated",
   popular: "Most booked",
   availability: "Most availability",
@@ -44,12 +46,15 @@ export default async function RestaurantsPage({ searchParams }: Props) {
   const time = sp(params, "time") ?? "";
   const wanted = time ? combineDateTime(date, time) : null;
   const onlyAvailable = sp(params, "available") === "1";
-  const sort = SORTS[sp(params, "sort") ?? ""] ? sp(params, "sort")! : "rating";
+  const defaultSort = q ? "match" : "rating";
+  const sorts = Object.entries(SORTS).filter(([k]) => q || k !== "match");
+  const sort = sorts.find(([k]) => k === sp(params, "sort"))?.[0] ?? defaultSort;
   const page = Math.max(1, Number(sp(params, "page") ?? "1") || 1);
 
+  const matches = q ? await searchRestaurants(q) : null;
   const where: Prisma.RestaurantWhereInput = {
     status: "APPROVED",
-    ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { cuisines: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }, { area: { contains: q, mode: "insensitive" } }] } : {}),
+    ...(matches ? { id: { in: [...matches.keys()] } } : {}),
     ...(cuisine ? { cuisines: { contains: cuisine, mode: "insensitive" } } : {}),
     ...(area ? { area } : {}),
     ...(maxCost ? { avgCostPerPerson: { lte: maxCost } } : {}),
@@ -93,8 +98,10 @@ export default async function RestaurantsPage({ searchParams }: Props) {
         return a.avgCostPerPerson - b.avgCostPerPerson;
       case "price_high":
         return b.avgCostPerPerson - a.avgCostPerPerson;
-      default:
-        return bayesianRating(b.rating, b.ratingCount) - bayesianRating(a.rating, a.ratingCount);
+      default: {
+        const relevance = sort === "match" ? (matches?.get(b.id) ?? 0) - (matches?.get(a.id) ?? 0) : 0;
+        return relevance || bayesianRating(b.rating, b.ratingCount) - bayesianRating(a.rating, a.ratingCount);
+      }
     }
   });
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
@@ -113,7 +120,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
     date: date !== today ? date : "",
     time,
     available: onlyAvailable ? "1" : "",
-    sort: sort !== "rating" ? sort : "",
+    sort: sort !== defaultSort ? sort : "",
   };
   const qs = (overrides: Record<string, string>) => {
     const p = new URLSearchParams();
@@ -161,7 +168,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
             </div>
             <div className="field input-icon" style={{ marginTop: 10 }}>
               <Icon name="search" />
-              <input name="q" type="search" defaultValue={q} placeholder="Name, cuisine or area" aria-label="Search" />
+              <input name="q" type="search" defaultValue={q} placeholder="Name, dish, cuisine or area" aria-label="Search" />
             </div>
             <div className="field">
               <label htmlFor="date">Date</label>
@@ -226,7 +233,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
               <input type="checkbox" name="available" value="1" defaultChecked={onlyAvailable} /> Only show places with a free table
               {wanted ? " near that time" : ""}
             </label>
-            <input type="hidden" name="sort" value={sort !== "rating" ? sort : ""} />
+            <input type="hidden" name="sort" value={sort !== defaultSort ? sort : ""} />
             <SubmitButton className="btn btn-block" style={{ marginTop: 6 }}>
               Show restaurants
             </SubmitButton>
@@ -245,8 +252,8 @@ export default async function RestaurantsPage({ searchParams }: Props) {
             </div>
             <div className="row-tight sort-row" role="group" aria-label="Sort" style={{ fontSize: "0.86rem" }}>
               <span className="muted">Sort</span>
-              {Object.entries(SORTS).map(([k, label]) => (
-                <Link key={k} className="chip-link" href={qs({ sort: k === "rating" ? "" : k, page: "" })} aria-current={sort === k ? "true" : undefined} style={{ padding: "4px 11px", fontSize: "0.8rem" }}>
+              {sorts.map(([k, label]) => (
+                <Link key={k} className="chip-link" href={qs({ sort: k === defaultSort ? "" : k, page: "" })} aria-current={sort === k ? "true" : undefined} style={{ padding: "4px 11px", fontSize: "0.8rem" }}>
                   {label}
                 </Link>
               ))}
