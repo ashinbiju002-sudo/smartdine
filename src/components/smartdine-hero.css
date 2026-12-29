@@ -111,7 +111,9 @@
 }
 .sdh-picker::-webkit-scrollbar { display: none; }
 /* When the tabs do not fit (phones, narrow desktops) they scroll, and the clipped edge fades to say so */
-.sdh-picker[data-overflow] { scroll-snap-type: x proximity; mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+.sdh-picker[data-overflow] { mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+/* Touch only: snapping would undo small mouse wheel and drag steps */
+@media (pointer: coarse) { .sdh-picker[data-overflow] { scroll-snap-type: x proximity; } }
 .sdh-picker[data-overflow="end"] { mask-image: linear-gradient(90deg, transparent, #000 40px); }
 .sdh-tab {
   position: relative; flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px;

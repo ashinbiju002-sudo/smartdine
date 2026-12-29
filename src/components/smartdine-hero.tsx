@@ -207,6 +207,64 @@ function OccasionPicker({
     };
   }, []);
 
+  // With a mouse there is no touch swipe and the scrollbar is hidden, so the wheel and dragging move the tabs
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    let drag: { id: number; x: number; left: number; moved: boolean } | null = null;
+    let swallowClick = false;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return; // zoom and sideways scrolling already work
+      const before = list.scrollLeft;
+      list.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 16 : e.deltaY;
+      if (list.scrollLeft !== before) e.preventDefault(); // at either end the page scrolls as usual
+    };
+    const onDown = (e: PointerEvent) => {
+      swallowClick = false;
+      if (e.pointerType !== "mouse" || e.button !== 0 || list.scrollWidth <= list.clientWidth) return;
+      drag = { id: e.pointerId, x: e.clientX, left: list.scrollLeft, moved: false };
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!(e.buttons & 1)) {
+        drag = null; // released outside the tabs
+        return;
+      }
+      const dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 6) return;
+        drag.moved = true;
+        list.setPointerCapture(e.pointerId);
+      }
+      list.scrollLeft = drag.left - dx;
+    };
+    const onUp = () => {
+      swallowClick = Boolean(drag?.moved);
+      drag = null;
+    };
+    // The click that ends a drag must not choose a tab
+    const onClick = (e: MouseEvent) => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    list.addEventListener("wheel", onWheel, { passive: false });
+    list.addEventListener("pointerdown", onDown);
+    list.addEventListener("pointermove", onMove);
+    list.addEventListener("pointerup", onUp);
+    list.addEventListener("pointercancel", onUp);
+    list.addEventListener("click", onClick, true);
+    return () => {
+      list.removeEventListener("wheel", onWheel);
+      list.removeEventListener("pointerdown", onDown);
+      list.removeEventListener("pointermove", onMove);
+      list.removeEventListener("pointerup", onUp);
+      list.removeEventListener("pointercancel", onUp);
+      list.removeEventListener("click", onClick, true);
+    };
+  }, []);
+
   // Keeps the chosen tab in view when it changes
   useEffect(() => {
     const button = buttonRefs.current[activeIndex];
