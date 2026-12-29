@@ -1037,4 +1037,4 @@ A splash screen with correct alignment, and an in-app plan with autopay. The use
 ### Open items
 - Enable Subscriptions in the Razorpay dashboard, then make a test subscription.
 - The Android fixes need a new app release. Google Play may require its own billing for plans sold inside a Play app: check before publishing there.
-- The partner terms do not mention the paid plan yet.
+- The partner terms cover Pro since version 2026-12-29. They are a draft: have them reviewed, and decide on a refund rule, which they leave open.

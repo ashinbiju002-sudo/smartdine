@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cancelPlanAction } from "@/app/actions/plan";
 import { Icon } from "@/components/Icon";
 import { Alert, Flash } from "@/components/ui";
@@ -16,7 +17,7 @@ export const metadata = { title: "Plan & billing · Partner" };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const FREE = ["Bookings, floor plan and QR check-in", "Menu, pre-orders and kitchen", "Deals, reviews and analytics"];
-const PRO = ["Everything in Free", "Pro badge on your listing", "A featured place, marked as Featured, at the top of the restaurant list"];
+const PRO = ["Everything in Free", "Pro badge on your listing", "A chance to be Featured at the top of the restaurant list"];
 const INVOICE: Record<string, [string, string]> = { paid: ["Paid", "badge-green"], issued: ["Due", "badge-amber"], cancelled: ["Cancelled", ""], expired: ["Expired", ""] };
 
 function Features({ items }: { items: string[] }) {
@@ -87,6 +88,9 @@ export default async function PartnerPlanPage({ searchParams }: Props) {
                     : !configured
                       ? "Online payment is not set up on this server yet."
                       : `${inr(PRO_PRICE)} today, then ${inr(PRO_PRICE)} every month by card or UPI until you cancel.${razorpayMode() === "TEST" ? " Test mode: no real money moves." : ""}`}
+                </p>
+                <p>
+                  By subscribing you accept the <Link href="/partner-terms">partner terms</Link>.
                 </p>
               </>
             )}
