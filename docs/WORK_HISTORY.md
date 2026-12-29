@@ -1008,6 +1008,7 @@ Elasticsearch. Postgres search was agreed instead: no extra server to pay for or
 
 ### Open items
 - React hydration error #418 is rare but real: once in 48 page loads (sign-in page) and once in the filter check, also with enough free memory. The cause is unknown.
-- `npm audit` lists 8 vulnerable production packages. `sharp` matters most, because it reads uploaded photos and documents.
+- `sharp` was updated to 0.35.6 for security fixes and tested on Windows only. Upload a photo on the live site to confirm it on Vercel.
+- `npm audit` still lists 7 vulnerable production packages: `zod`, Next.js with its `postcss`, and Prisma's command-line tools.
 - GitHub turns the workflow off after 60 days without repository activity. It can be enabled again in the Actions tab.
 - The other findings in the report are still open.
