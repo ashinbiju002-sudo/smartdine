@@ -1023,6 +1023,7 @@ A splash screen with correct alignment, and an in-app plan with autopay. The use
 - **Pro extras:** a Pro badge, and up to three places at the top of the default restaurant list, labelled Featured. Searches and chosen sorts are never affected. Nothing that was free is now paid.
 - Billing is in `src/lib/services/plan.ts`, the rules in `src/lib/logic/plan.ts`. Renewals are read from Razorpay when the page opens and by the daily job, so no webhook is needed. Pro has 3 days of grace while a renewal clears.
 - A restaurant that is no longer listed stops renewing.
+- **Partner terms:** a SmartDine Pro section, version 2026-12-29, linked below the Subscribe button. The privacy page shows the same version. Partners who accepted the older version are not asked again.
 - Migration `20261229120000_partner_plan` adds one table and `Restaurant.proUntil`. It changes no existing row.
 - **Splash:** centred in the window at every size; it was 7.5px left on desktop and slightly low everywhere. The Android splash and icon were low too. The tick stays as in the logo.
 
@@ -1032,9 +1033,12 @@ A splash screen with correct alignment, and an in-app plan with autopay. The use
 - Not tested: a real Razorpay subscription. The account answers 401 for subscriptions, because the product is not enabled.
 
 ### Deployment
-- The migration was applied to the live database on 2026-12-29, before the code was deployed from `main`.
+- Live since 2026-12-29: the plan and splash (commit `034520f`) and the partner terms (`172f413`). The migration was applied to the live database first; all 7 restaurants were still there afterwards.
+- Checked on the live site: the splash is centred at four sizes, the new terms are shown, and public pages load. Plan & Billing was not opened signed in.
+- Each push to both branches starts two Vercel builds, and the preview can finish first. Check the live site itself, not only the commit status.
 
 ### Open items
 - Enable Subscriptions in the Razorpay dashboard, then make a test subscription.
-- The Android fixes need a new app release. Google Play may require its own billing for plans sold inside a Play app: check before publishing there.
-- The partner terms cover Pro since version 2026-12-29. They are a draft: have them reviewed, and decide on a refund rule, which they leave open.
+- The Android fixes need a new app release, which needs Java, Gradle and the Android SDK on this computer. Google Play may require its own billing for plans sold inside a Play app: check before publishing there.
+- Decide on a refund rule for a month cancelled partway: the terms leave it open and the app refunds nothing automatically. Have the terms reviewed before charging real money.
+- The restaurants page logged a browser error once at each size in one local run. The message was not recorded, and it did not return in 30 more loads.
