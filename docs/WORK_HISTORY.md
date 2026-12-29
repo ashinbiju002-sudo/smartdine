@@ -963,5 +963,51 @@ Elasticsearch. Postgres search was agreed instead: no extra server to pay for or
 - 7 new tests, 365 of 365 pass. Types are clean, lint has 0 errors, and the production build passes.
 - 14 search pages loaded from a production build against a throwaway seeded database, without server errors.
 
+### Deployment
+- Live since 2026-12-29 (commit `0d4a992`). The `pg_trgm` migration was applied to the live database first; no data changed.
+- Six live pages checked, all HTTP 200: "biriyani" and "piza" find the right restaurants.
+
 ### Open items
 - The map, deals and admin searches still use plain matching.
+
+## Session 21 - 2026-12-29: design review, keeping Supabase active, booking fixes
+
+### Request
+1. An Impeccable review: critique of the restaurants page, audit of the booking flow, and a `DESIGN.md`.
+2. Keep the free Supabase project from being paused, also while the computer is off.
+3. Fix the four main findings of the review.
+
+### Design review
+- Restaurants page 28 of 40, booking flow 13 of 20. One reviewer did both parts, so the scores are less independent than the method intends.
+- All 20 findings are in `.impeccable/reports/2026-12-29-restaurants-and-booking.md`. Git ignores that folder, so the file exists only on this computer.
+- `DESIGN.md` records the existing v5 theme. It changes nothing in the app.
+
+### Keeping Supabase active
+- `.github/workflows/keep-supabase-active.yml` opens the live restaurant list every 4 hours, which reads the database. It needs no secrets.
+- A Windows scheduled task, "SmartDine Supabase keep-alive", does the same from this computer while the user is signed in. Its script and log are in `%LOCALAPPDATA%\SmartDine`, outside the repository.
+- The task first hung without logging. It worked after the script moved to `curl.exe` and the task's priority was raised from the low default.
+- This lowers the risk of a pause but does not rule it out. Supabase publishes no exact threshold.
+
+### Booking fixes
+- **Deposit:** the booking form shows the total and the refund rule before the diner confirms. Until now it appeared only after booking.
+- **Phone floor plan:** larger tables and labels, visible seat counts, and a solid blue selected table.
+- **Keyboard:** arrow keys move through times and tables, and each group is one Tab stop.
+- **Filter sheet:** the page behind it is inert while the sheet is open.
+- **Scroll after booking:** the booking page now opens at its top. Next.js 15 scrolls up for links but not for redirects after a form, so diners landed about 2,000px below the ticket. `ScrollOnRedirect.tsx` in the root layout fixes this for every form that leads to another page.
+- Files: `BookingWidget.tsx`, `FilterSheet.tsx`, `ScrollOnRedirect.tsx`, `layout.tsx`, `globals.css` and `restaurants/[id]/page.tsx`.
+- **Test fix:** one test in `qa-regressions-db.test.ts` failed around midday because two bookings landed on the same table. The app was not at fault.
+
+### Tests and verification
+- 365 of 365 tests pass, types are clean, lint has 0 errors, and the production build passes.
+- Checked in headless Chrome at 390 and 1280px on a throwaway seeded database: a full booking, arrow keys, Back and Forward at both sizes; the filter sheet at 390px. 44 public, diner, partner and admin pages opened at each size without errors or sideways scrolling.
+- Keep-alive: one manual run on GitHub and one run of the Windows task both reached the database. No automatic GitHub run and no restart of the computer has been checked.
+
+### Deployment
+- The GitHub workflow is on `main` (commit `c42c454`).
+- The booking fixes and `DESIGN.md` are live since 2026-12-29 (commit `d8fb126`). No database change.
+
+### Open items
+- React hydration error #418 is rare but real: once in 48 page loads (sign-in page) and once in the filter check, also with enough free memory. The cause is unknown.
+- `npm audit` lists 8 vulnerable production packages. `sharp` matters most, because it reads uploaded photos and documents.
+- GitHub turns the workflow off after 60 days without repository activity. It can be enabled again in the Actions tab.
+- The other findings in the report are still open.
