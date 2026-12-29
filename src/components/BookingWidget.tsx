@@ -1,11 +1,13 @@
 "use client";
 
 import { ButtonLink } from "@/components/ButtonLink";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import { useFormStatus } from "react-dom";
 import { reserveAction } from "@/app/actions/customer";
 import { layoutTables, resolveShape, FLOOR_COLS, type FloorTable } from "@/lib/logic/floor";
 import type { TableState } from "@/lib/logic/availability";
+import { depositRequired } from "@/lib/logic/payments";
+import { inr } from "@/lib/format";
 import { Icon } from "./Icon";
 import { Floor3DView, FloorViewToggle, useFloorView } from "./floor3d/FloorViews";
 import type { Floor3DTable } from "./floor3d/Floor3D";
@@ -45,6 +47,19 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
   );
 }
 
+/** Arrow keys move through a radio group and select, as native radio buttons do. Taken options are skipped. */
+function moveRadio(e: KeyboardEvent<HTMLElement>) {
+  const step = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[e.key];
+  if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
+  const radios = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)')];
+  const at = radios.indexOf(e.target as HTMLButtonElement);
+  if (at < 0) return;
+  e.preventDefault();
+  const next = radios[(at + step + radios.length) % radios.length];
+  next.focus();
+  next.click();
+}
+
 /**
  * Slot picker + interactive floor plan. Availability comes from the server (current bookings);
  * the server re-checks the chosen table inside a locked transaction when the form is submitted,
@@ -59,6 +74,7 @@ export function BookingWidget({
   canBook,
   loginHref,
   cancelCutoffMin,
+  depositPerGuest,
   initialTime,
   interior,
 }: {
@@ -70,6 +86,7 @@ export function BookingWidget({
   canBook: boolean;
   loginHref: string | null;
   cancelCutoffMin: number;
+  depositPerGuest: number;
   initialTime?: string;
   interior: InteriorDoc;
 }) {
@@ -84,6 +101,7 @@ export function BookingWidget({
   const chosen = tables.find((t) => t.id === tableId);
   const zones = [...new Set(tables.map((t) => t.zone))];
   const { view, setView, can3D } = useFloorView();
+  const deposit = depositRequired(depositPerGuest, party);
   const [fellBack, setFellBack] = useState(false);
   const featuresOf = (t: FloorTable) => parseFeatures(t.features).map((f) => SEAT_FEATURE_LABEL[f]);
   const stateOf = (id: string): TableState => slot?.tables.find((x) => x.id === id)?.state ?? "INACTIVE";
@@ -112,7 +130,7 @@ export function BookingWidget({
           <strong style={{ fontSize: "0.95rem" }}>1. Choose a time</strong>
           <small>{slots.filter((s) => s.bestTableId).length} of {slots.length} slots open for {party}</small>
         </legend>
-        <div className="slots" role="radiogroup" aria-label="Available times">
+        <div className="slots" role="radiogroup" aria-label="Available times" onKeyDown={moveRadio}>
           {slots.map((s) =>
             s.bestTableId ? (
               <button
@@ -120,6 +138,7 @@ export function BookingWidget({
                 type="button"
                 role="radio"
                 aria-checked={slot === s}
+                tabIndex={slot === s ? 0 : -1}
                 className="slot free"
                 onClick={() => choose(keyOf(s))}
               >
@@ -177,12 +196,14 @@ export function BookingWidget({
               }}
             />
           ) : (
+            <div className="book-floor">
             <RoomUnderlay doc={interior} rows={rows}>
             <div
               className="floor in-room"
               style={{ gridTemplateColumns: `repeat(${FLOOR_COLS}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
               role="radiogroup"
               aria-label={`Floor plan at ${slot.label}`}
+              onKeyDown={moveRadio}
             >
               {placed.map((t) => {
                 const st = slot.tables.find((x) => x.id === t.id)?.state ?? "INACTIVE";
@@ -195,6 +216,7 @@ export function BookingWidget({
                     type="button"
                     role="radio"
                     aria-checked={selected}
+                    tabIndex={selected ? 0 : -1}
                     disabled={st !== "FREE"}
                     className={`tbl ${cls} ${resolveShape(t) === "round" ? "round" : ""} ${st === "FREE" && t.id === slot.bestTableId && !selected ? "best" : ""}`}
                     style={{ gridColumn: t.x + 1, gridRow: t.y + 1 }}
@@ -204,12 +226,13 @@ export function BookingWidget({
                   >
                     <strong>{t.label}</strong>
                     {/* Status in words as well as colour; free tables show their size instead. */}
-                    {st === "FREE" ? <small>{t.capacity} seats</small> : <small className="tbl-status">{AVAIL[st].text}</small>}
+                    {st === "FREE" ? <small>{t.capacity}<span className="tbl-unit"> seats</span></small> : <small className="tbl-status">{AVAIL[st].text}</small>}
                   </button>
                 );
               })}
             </div>
             </RoomUnderlay>
+            </div>
           )}
           <div className="row-between" style={{ marginTop: 10 }}>
             <div className="floor-legend">
@@ -219,6 +242,7 @@ export function BookingWidget({
               <span><i style={{ background: SELECTED_COLOR, borderColor: SELECTED_COLOR }} /> Selected</span>
               <span><i style={{ background: "var(--surface-2)", borderColor: "var(--line-strong)", borderStyle: "dashed" }} /> Too small / unavailable</span>
             </div>
+            {view === "2d" ? <small className="seat-note">The number under each table is its seats.</small> : null}
             {zones.length > 1 ? <small>Areas: {zones.join(", ")}</small> : null}
           </div>
         </fieldset>
@@ -258,6 +282,19 @@ export function BookingWidget({
               <Icon name="check" /> Best fit
             </span>
           )}
+        </div>
+      ) : null}
+
+      {slot && deposit > 0 ? (
+        <div className="alert alert-info">
+          <Icon name="wallet" />
+          <div>
+            <strong>
+              Deposit: {inr(deposit)} ({inr(depositPerGuest)} × {party} {party === 1 ? "guest" : "guests"})
+            </strong>
+            <br />
+            You pay it after booking and it comes off your bill. It is refunded if you cancel at least {cancelCutoffMin} minutes before, and kept if you do not show up.
+          </div>
         </div>
       ) : null}
 

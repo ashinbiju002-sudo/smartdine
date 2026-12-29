@@ -260,6 +260,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
                 canBook={isCustomer && bookable}
                 loginHref={loginHref}
                 cancelCutoffMin={r.cancelCutoffMin}
+                depositPerGuest={r.depositPerGuest}
                 initialTime={wantedTime || undefined}
               />
             )}

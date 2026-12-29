@@ -139,7 +139,8 @@ describe("pre-orders", () => {
     expect(o.ok).toBe(true);
     const before = await prisma.servingTask.findFirstOrThrow({ where: { order: { reservationId: res.id } } });
     const to = new Date(res.startAt);
-    to.setDate(to.getDate() + 1);
+    // Far from the other tests' bookings, which share this table at 1 to 8, 20 and 21 days ahead.
+    to.setDate(to.getDate() + 10);
     to.setHours(13, 0, 0, 0);
     const r = await svc.modifyReservation(res.id, diner, to, 2);
     expect(r.ok).toBe(true);

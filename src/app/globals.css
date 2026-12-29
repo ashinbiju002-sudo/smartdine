@@ -724,6 +724,19 @@ aside .info-tile svg { margin-top: 0; }
 .pt-app .floor.in-room > .tbl.soon { background-image: linear-gradient(rgba(110, 150, 230, 0.22), rgba(110, 150, 230, 0.22)); }
 .pt-app .floor.in-room { background: none; }
 @media (max-width: 520px) { .floor.in-room > .tbl small { display: none; } .floor.in-room > .tbl small.tbl-status { display: block; } .floor.in-room > .tbl, .floor.in-room > .floor-cell { margin: 6%; } }
+/* The diner's own table: a solid fill, so its label stays readable (6.9:1). */
+.floor.in-room > .tbl[aria-checked="true"] { background: #3b5b8c; border-color: #fffcf8; color: #fff; }
+.seat-note { display: none; }
+/* Booking on phones: the room uses the card's side padding, so each table is about 46px and shows its seats. */
+@media (max-width: 520px) {
+  .book-floor { margin-inline: -16px; }
+  .book-floor .floor.in-room > .tbl { margin: 2%; padding: 0; }
+  .book-floor .floor.in-room > .tbl strong { font-size: 0.8125rem; line-height: 1.15; }
+  .book-floor .floor.in-room > .tbl small { display: block; font-size: 0.75rem; }
+  .book-floor .floor.in-room > .tbl small.tbl-status { font-size: 0.6875rem; line-height: 1; letter-spacing: -0.03em; }
+  .book-floor .tbl-unit { display: none; }
+  .seat-note { display: block; }
+}
 /* On dark interior floors the status needs a full-strength border, not a faint tint. */
 .room-underlay .tbl.free { border-color: rgba(201, 224, 195, 0.75); }
 .room-underlay .tbl.booked { border-color: rgba(243, 176, 168, 0.8); border-style: dashed; }

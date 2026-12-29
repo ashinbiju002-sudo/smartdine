@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { AssistantFab } from "@/components/AssistantFab";
 import { Preloader, PRELOADER_SCRIPT } from "@/components/Preloader";
+import { ScrollOnRedirect } from "@/components/ScrollOnRedirect";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Preloader />
+        <ScrollOnRedirect />
         <SiteHeader />
         {children}
         <SiteFooter />
