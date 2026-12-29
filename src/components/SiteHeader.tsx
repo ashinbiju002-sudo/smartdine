@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/ButtonLink";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { logoutAction } from "@/app/actions/auth";
+import { HeaderSearchInput } from "./HeaderSearchInput";
 import { Icon, Logo } from "./Icon";
 import { NavLinks, UserMenu, type NavItem } from "./NavLinks";
 import { initials } from "./ui";
@@ -101,7 +102,7 @@ export async function SiteHeader() {
                   ))}
                 </select>
               </label>
-              <input type="search" name="q" placeholder="Restaurant or cuisine" aria-label="Restaurant or cuisine" autoComplete="off" />
+              <HeaderSearchInput />
               <SubmitButton aria-label="Search">
                 <Icon name="search" />
               </SubmitButton>
