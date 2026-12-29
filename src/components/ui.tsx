@@ -1,3 +1,4 @@
+import { isPro } from "@/lib/logic/plan";
 import type { ReactNode } from "react";
 import { timeAgo } from "@/lib/format";
 import { isVerified } from "@/lib/logic/verification";
@@ -143,6 +144,16 @@ export function VerifiedBadge({ r, compact }: { r?: { status: string; verifiedAt
   return (
     <span className="verified-badge" title="SmartDine checked this restaurant's business details. It is not a government certification or a guarantee of food quality or safety.">
       <Icon name="shield" /> {compact ? <><span className="sr-only">SmartDine </span>Verified</> : "SmartDine Verified"}
+    </span>
+  );
+}
+
+/** The restaurant pays for SmartDine Pro. Says nothing about quality, unlike the Verified badge. */
+export function ProBadge({ r }: { r: { proUntil: Date | null } }) {
+  if (!isPro(r)) return null;
+  return (
+    <span className="badge badge-gold" title="This restaurant subscribes to SmartDine Pro">
+      Pro
     </span>
   );
 }

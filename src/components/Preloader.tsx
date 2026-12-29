@@ -44,7 +44,7 @@ export function Preloader() {
   return (
     <div className="preloader" aria-hidden="true">
       <div className="pl-stage">
-        <svg className="pl-mark" viewBox="0 0 40 34" focusable="false">
+        <svg className="pl-mark" viewBox="1 3 38 30" focusable="false">
           {/* tray */}
           <path className="pl-tray" d="M3 31H37" pathLength={1} />
           {/* lid: dome outline, dome fill, check, knob; lifted as one on exit */}

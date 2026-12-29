@@ -26,7 +26,7 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { isVerified } from "@/lib/logic/verification";
 import { Icon } from "@/components/Icon";
 import { RestaurantCard } from "@/components/RestaurantCard";
-import { Alert, AllergyCaveat, Cover, DietMark, Empty, Estimate, Flash, RatingPill, Stars, initials, VerifiedBadge } from "@/components/ui";
+import { Alert, AllergyCaveat, Cover, DietMark, Empty, Estimate, Flash, RatingPill, Stars, initials, ProBadge, VerifiedBadge } from "@/components/ui";
 import { openQueueWhere } from "@/lib/services/queue";
 import { StickyBookBar } from "@/components/StickyBookBar";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -170,6 +170,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
             <div className="row-tight" style={{ marginBottom: 10 }}>
               <RatingPill rating={r.rating} count={r.ratingCount} />
               <VerifiedBadge r={r} />
+              <ProBadge r={r} />
               {r.ratingCount ? <span style={{ fontSize: "0.88rem", color: "#e9e3d8" }}>{r.ratingCount} ratings</span> : null}
               {!r.acceptingBookings ? (
                 <span className="badge badge-solid">

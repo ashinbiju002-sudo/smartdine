@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/ButtonLink";
 import type { Restaurant } from "@prisma/client";
 import { inr, priceLevel } from "@/lib/format";
 import { Icon } from "./Icon";
-import { Cover, RatingPill, VerifiedBadge } from "./ui";
+import { Cover, ProBadge, RatingPill, VerifiedBadge } from "./ui";
 import { FavoriteButton } from "./FavoriteButton";
 
 export function RestaurantCard({
@@ -18,6 +18,7 @@ export function RestaurantCard({
   nextSlot,
   eager,
   query,
+  featured,
 }: {
   r: Restaurant;
   favorite?: boolean;
@@ -31,6 +32,8 @@ export function RestaurantCard({
   eager?: boolean;
   /** Extra search params (e.g. date, time) carried to the restaurant page so the diner's choice is kept. */
   query?: Record<string, string>;
+  /** Placed at the top because the restaurant pays for Pro: always labelled. */
+  featured?: boolean;
 }) {
   const extra = new URLSearchParams(Object.entries(query ?? {}).filter(([, v]) => v)).toString();
   const href = `/restaurants/${r.id}?party=${party}${extra ? `&${extra}` : ""}`;
@@ -42,6 +45,7 @@ export function RestaurantCard({
         <div className="top">
           <div className="row-tight">
             <RatingPill rating={r.rating} count={r.ratingCount} />
+            {featured ? <span className="badge badge-solid" title="Paid placement for SmartDine Pro restaurants">Featured</span> : null}
             {match != null ? (
               <span className="badge badge-solid" title="Personal match score from your history, menu fit, ratings and availability">
                 {match}% match
@@ -55,7 +59,10 @@ export function RestaurantCard({
         <h3>
           <Link href={href}>{r.name}</Link>
         </h3>
-        <VerifiedBadge r={r} />
+        <div className="row-tight card-badges">
+          <VerifiedBadge r={r} />
+          <ProBadge r={r} />
+        </div>
         <div className="r-meta">
           <span>{r.cuisines}</span>
         </div>

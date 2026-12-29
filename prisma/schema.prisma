@@ -34,7 +34,7 @@ model User {
   contactCodes       ContactCode[]
   sessions           Session[]
   restaurants        Restaurant[]
-  reservations       Reservation[]       @relation("ReservationCustomer")
+  reservations       Reservation[]         @relation("ReservationCustomer")
   waitlist           WaitlistEntry[]
   orders             Order[]
   groupsOrganized    GroupSession[]
@@ -48,7 +48,8 @@ model User {
   favorites          Favorite[]
   activity           ActivityLog[]
   payments           Payment[]
-  checkedIn          Reservation[]       @relation("ReservationCheckedInBy")
+  subscriptions      PartnerSubscription[]
+  checkedIn          Reservation[]         @relation("ReservationCheckedInBy")
   checkInEvents      CheckInEvent[]
 }
 
@@ -94,29 +95,31 @@ model Restaurant {
   pauseNote                String? // shown to diners while bookings are paused
   // Written only by services/verification.ts. The Verified badge needs verifiedAt and an APPROVED listing.
   verifiedAt               DateTime?
+  proUntil                 DateTime? // SmartDine Pro is on until then. Written only by services/plan.ts
   listedBeforeVerification Boolean   @default(false) // approved before verification existed: stays listed, without the badge
   createdAt                DateTime  @default(now())
   updatedAt                DateTime  @updatedAt
 
-  owner        User                @relation(fields: [ownerId], references: [id])
-  tables       RestaurantTable[]
-  categories   MenuCategory[]
-  menuItems    MenuItem[]
-  reservations Reservation[]
-  waitlist     WaitlistEntry[]
-  orders       Order[]
-  groups       GroupSession[]
-  crowd        CrowdObservation[]
-  deals        SurplusDeal[]
-  offers       CancellationOffer[]
-  interior     RestaurantInterior?
-  reviews      Review[]
-  reports      Report[]
-  favorites    Favorite[]
-  payments     Payment[]
-  checkIns     CheckInEvent[]
-  application  PartnerApplication?
-  photos       RestaurantPhoto[]
+  owner         User                  @relation(fields: [ownerId], references: [id])
+  tables        RestaurantTable[]
+  categories    MenuCategory[]
+  menuItems     MenuItem[]
+  reservations  Reservation[]
+  waitlist      WaitlistEntry[]
+  orders        Order[]
+  groups        GroupSession[]
+  crowd         CrowdObservation[]
+  deals         SurplusDeal[]
+  offers        CancellationOffer[]
+  interior      RestaurantInterior?
+  reviews       Review[]
+  reports       Report[]
+  favorites     Favorite[]
+  payments      Payment[]
+  checkIns      CheckInEvent[]
+  application   PartnerApplication?
+  photos        RestaurantPhoto[]
+  subscriptions PartnerSubscription[]
 
   @@index([status])
 }
@@ -526,6 +529,26 @@ model Payment {
   restaurant  Restaurant  @relation(fields: [restaurantId], references: [id])
 
   @@index([reservationId])
+  @@index([restaurantId, createdAt])
+}
+
+/// A restaurant's SmartDine Pro autopay, one row per Razorpay subscription. Card and UPI details stay with Razorpay.
+model PartnerSubscription {
+  id                    String    @id @default(cuid())
+  restaurantId          String
+  ownerId               String // who set up autopay
+  price                 Int // INR a month
+  mode                  String // TEST | LIVE, from the Razorpay key in use
+  status                String    @default("created") // Razorpay's: created | authenticated | active | pending | halted | cancelled | completed | expired
+  gatewaySubscriptionId String    @unique // Razorpay sub_...
+  currentEnd            DateTime? // end of the last month that was paid for
+  cancelAtEnd           Boolean   @default(false) // autopay is off, Pro runs until currentEnd
+  syncedAt              DateTime  @default(now())
+  createdAt             DateTime  @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  owner      User       @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+
   @@index([restaurantId, createdAt])
 }
 

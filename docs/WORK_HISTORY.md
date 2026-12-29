@@ -1012,3 +1012,29 @@ Elasticsearch. Postgres search was agreed instead: no extra server to pay for or
 - `npm audit` still lists 7 vulnerable production packages: `zod`, Next.js with its `postcss`, and Prisma's command-line tools.
 - GitHub turns the workflow off after 60 days without repository activity. It can be enabled again in the Actions tab.
 - The other findings in the report are still open.
+
+## Session 22 - 2026-12-29: restaurant Pro plan with autopay, splash alignment
+
+### Request
+A splash screen with correct alignment, and an in-app plan with autopay. The user chose: restaurants pay, Free plus ₹499 a month, new extras only, and keeping the current splash design.
+
+### What changed
+- **Plan & Billing** (`/partner/plan`): Free and Pro, monthly autopay through Razorpay Subscriptions, payment list, and turning autopay off. A paid month always runs to its end.
+- **Pro extras:** a Pro badge, and up to three places at the top of the default restaurant list, labelled Featured. Searches and chosen sorts are never affected. Nothing that was free is now paid.
+- Billing is in `src/lib/services/plan.ts`, the rules in `src/lib/logic/plan.ts`. Renewals are read from Razorpay when the page opens and by the daily job, so no webhook is needed. Pro has 3 days of grace while a renewal clears.
+- A restaurant that is no longer listed stops renewing.
+- Migration `20261229120000_partner_plan` adds one table and `Restaurant.proUntil`. It changes no existing row.
+- **Splash:** centred in the window at every size; it was 7.5px left on desktop and slightly low everywhere. The Android splash and icon were low too. The tick stays as in the logo.
+
+### Tests and verification
+- 375 of 375 tests pass, 10 of them new. Types are clean, lint has 0 errors, and the production build passes.
+- In Chrome, against a local stand-in for Razorpay: subscribing, a forged response, a payment found after a lost connection, and turning autopay off.
+- Not tested: a real Razorpay subscription. The account answers 401 for subscriptions, because the product is not enabled.
+
+### Deployment
+- The migration was applied to the live database on 2026-12-29, before the code was deployed from `main`.
+
+### Open items
+- Enable Subscriptions in the Razorpay dashboard, then make a test subscription.
+- The Android fixes need a new app release. Google Play may require its own billing for plans sold inside a Play app: check before publishing there.
+- The partner terms do not mention the paid plan yet.

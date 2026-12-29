@@ -23,7 +23,9 @@ export type ActivityAction =
   | "RESERVATION_QR_REGENERATED"
   | "REVIEW_REPLY"
   | "REPORT_RESOLVED"
-  | "SETTINGS_CHANGED";
+  | "SETTINGS_CHANGED"
+  | "SUBSCRIPTION_STARTED"
+  | "SUBSCRIPTION_CANCELLED";
 
 /**
  * Appends to the audit trail shown in Admin > Activity. Never stores secrets (no passwords,

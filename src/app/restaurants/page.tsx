@@ -13,6 +13,7 @@ import { searchRestaurants } from "@/lib/services/search";
 import { Icon } from "@/components/Icon";
 import { RestaurantCard } from "@/components/RestaurantCard";
 import { Empty, Flash, PageHeader } from "@/components/ui";
+import { featureFirst } from "@/lib/logic/plan";
 import { FilterSheet } from "@/components/FilterSheet";
 import { SubmitButton } from "@/components/SubmitButton";
 
@@ -104,9 +105,11 @@ export default async function RestaurantsPage({ searchParams }: Props) {
       }
     }
   });
+  // Paid places only in the default order, never when the diner searched or chose a sort. Labelled on the card.
+  const { list: ordered, featured } = sort === "rating" && !sp(params, "sort") ? featureFirst(list) : { list, featured: new Set<string>() };
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const current = Math.min(page, pages);
-  const shown = list.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const shown = ordered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   const cuisines = splitList(cuisineSetting?.value ?? "kerala, south indian, north indian, chinese, italian, seafood, cafe");
 
   const base: Record<string, string> = {
@@ -263,6 +266,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
           {sort === "rating" && shown.length > 1 ? (
             <small className="muted" style={{ marginTop: -8 }}>
               Top rated weighs each rating by how many diners gave it, so a 4.5 from hundreds of diners can rank above a 4.6 from a few.
+              {featured.size ? " Featured places come first because they pay for SmartDine Pro." : ""}
             </small>
           ) : null}
 
@@ -296,6 +300,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
                       nextSlot={a?.near ? fmtTime(a.near.startAt) : wanted ? "none near that time" : null}
                       compare
                       eager={i < 3}
+                      featured={featured.has(r.id)}
                       query={{ date: date !== today ? date : "", time }}
                     />
                   );

@@ -65,6 +65,7 @@ export async function PartnerShell({ user, collapsed, children }: { user: User; 
           label: "Preferences",
           items: [
             { href: "/partner/verification", label: "Verification", icon: "shield" },
+            { href: "/partner/plan", label: "Plan & Billing", icon: "wallet" },
             { href: "/partner/settings", label: "Settings", icon: "settings" },
             { href: "/partner/help", label: "Help & Support", icon: "help" },
           ],

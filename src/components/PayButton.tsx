@@ -14,7 +14,7 @@ declare global {
 
 const SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 
-function loadCheckout(): Promise<boolean> {
+export function loadCheckout(): Promise<boolean> {
   if (window.Razorpay) return Promise.resolve(true);
   return new Promise((resolve) => {
     const s = document.createElement("script");

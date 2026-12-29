@@ -72,9 +72,54 @@ export function refundPayment(paymentId: string, amountInr: number, notes: Recor
   return call<{ id: string }>("POST", `/payments/${encodeURIComponent(paymentId)}/refund`, { amount: toPaise(amountInr), notes });
 }
 
+export interface RzpSubscription {
+  id: string;
+  status: "created" | "authenticated" | "active" | "pending" | "halted" | "cancelled" | "completed" | "expired";
+  paid_count: number;
+  current_end: number | null; // unix seconds
+}
+export interface RzpInvoice {
+  id: string;
+  status: string; // issued | paid | cancelled | expired ...
+  amount: number; // paise
+  date: number | null; // unix seconds
+  paid_at: number | null;
+  short_url: string | null;
+}
+
+export function createPlan(name: string, amountInr: number): Promise<{ id: string }> {
+  return call<{ id: string }>("POST", "/plans", { period: "monthly", interval: 1, item: { name, amount: toPaise(amountInr), currency: "INR" } });
+}
+
+/** Monthly autopay, starting with the first payment at checkout. Razorpay needs an end: ten years. */
+export function createSubscription(planId: string, notes: Record<string, string>): Promise<RzpSubscription> {
+  return call<RzpSubscription>("POST", "/subscriptions", { plan_id: planId, total_count: 120, quantity: 1, customer_notify: true, notes });
+}
+
+export function fetchSubscription(id: string): Promise<RzpSubscription> {
+  return call<RzpSubscription>("GET", `/subscriptions/${encodeURIComponent(id)}`);
+}
+
+export function cancelSubscription(id: string, atCycleEnd: boolean): Promise<RzpSubscription> {
+  return call<RzpSubscription>("POST", `/subscriptions/${encodeURIComponent(id)}/cancel`, { cancel_at_cycle_end: atCycleEnd });
+}
+
+export async function fetchSubscriptionInvoices(id: string): Promise<RzpInvoice[]> {
+  return (await call<{ items?: RzpInvoice[] }>("GET", `/invoices?subscription_id=${encodeURIComponent(id)}&count=12`)).items ?? [];
+}
+
 /** Checkout signature: HMAC-SHA256(order_id + "|" + payment_id) with the key secret. */
 export function verifyCheckoutSignature(orderId: string, paymentId: string, signature: string, key = secret()): boolean {
-  const expected = createHmac("sha256", key).update(`${orderId}|${paymentId}`).digest("hex");
+  return signed(`${orderId}|${paymentId}`, signature, key);
+}
+
+/** For subscriptions Razorpay signs the other way round: payment_id + "|" + subscription_id. */
+export function verifySubscriptionSignature(paymentId: string, subscriptionId: string, signature: string, key = secret()): boolean {
+  return signed(`${paymentId}|${subscriptionId}`, signature, key);
+}
+
+function signed(message: string, signature: string, key: string): boolean {
+  const expected = createHmac("sha256", key).update(message).digest("hex");
   const a = Buffer.from(expected);
   const b = Buffer.from(String(signature));
   return a.length === b.length && timingSafeEqual(a, b);
