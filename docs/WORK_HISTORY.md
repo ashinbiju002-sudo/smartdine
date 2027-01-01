@@ -1042,3 +1042,21 @@ A splash screen with correct alignment, and an in-app plan with autopay. The use
 - The Android fixes need a new app release, which needs Java, Gradle and the Android SDK on this computer. Google Play may require its own billing for plans sold inside a Play app: check before publishing there.
 - Decide on a refund rule for a month cancelled partway: the terms leave it open and the app refunds nothing automatically. Have the terms reviewed before charging real money.
 - The restaurants page logged a browser error once at each size in one local run. The message was not recorded, and it did not return in 30 more loads.
+
+## Session 23 - 2026-12-29 to 2026-12-30: homepage tabs, header search, scheduled jobs check
+
+### What changed
+- **Homepage occasion tabs:** with a mouse, the wheel and dragging now move the tabs when they do not all fit. A drag does not choose a tab, and at either end the wheel scrolls the page as usual. Snapping is now for touch only. Files: `smartdine-hero.tsx` and `smartdine-hero.css` (commit `72ef7af`).
+- **Header search:** the placeholder fades between restaurants, cuisines, dishes and dining offers every 2.5 seconds. It rests while the field has focus or text, and uses shorter words when the box is narrow. With reduced motion the words still change, without the fade. Files: `HeaderSearchInput.tsx`, `SiteHeader.tsx` and `globals.css` (commit `6f7d599`).
+
+### Scheduled jobs check (2026-12-30)
+- **Keep Supabase active** (GitHub Actions, every 4 hours): two automatic runs have now succeeded, the latest on 2026-12-30 at 06:50 IST. GitHub skips some of the 4-hour slots.
+- **Daily upkeep** (`/api/cron/verification`, Vercel Cron, 03:30 UTC / 09:00 IST): set in `vercel.json` on `main`. The live address answers 401 without the secret, as intended. This does not show that the scheduled run succeeds.
+- No code was changed for this check.
+
+### Deployment
+- Both interface changes are on `main`, and Vercel reports the build of `6f7d599` as successful. The new search placeholder was seen on the live site on 2026-12-30.
+- Test results for these two commits were not recorded here.
+
+### Open items
+- Done 2027-01-01: the daily upkeep run is confirmed. Vercel's scheduler called it at 09:51 IST that day and got 200, so `CRON_SECRET` is right. Earlier days could not be checked, because the Hobby plan keeps request logs for 12 hours. A single subscription that fails to sync still gives 200 and shows only in the response and the runtime logs.
