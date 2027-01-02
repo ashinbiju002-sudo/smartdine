@@ -1060,3 +1060,18 @@ A splash screen with correct alignment, and an in-app plan with autopay. The use
 
 ### Open items
 - Done 2027-01-01: the daily upkeep run is confirmed. Vercel's scheduler called it at 09:51 IST that day and got 200, so `CRON_SECRET` is right. Earlier days could not be checked, because the Hobby plan keeps request logs for 12 hours. A single subscription that fails to sync still gives 200 and shows only in the response and the runtime logs.
+
+## Session 24 - 2027-01-02: live partner password reset
+
+### Request
+The login for Malabar Spice House. The password set when the demo passwords were changed (session 8) was not recorded here, so the owner approved a reset.
+
+### What changed
+- New password for `partner@smartdine.local` in the live Supabase database. Only that one account was updated, after checking that it is the partner account that owns Malabar Spice House. No code was changed.
+- The password is not written in this file or anywhere else in the repository. The seed password in the README still works only on a freshly seeded local database.
+
+### Verification
+- The new password matches the stored hash, and the account is active. Signing in on the live site was not tested.
+
+### Open items
+- Sessions that were already open were not ended; they expire within 7 days.
